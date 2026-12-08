@@ -34,6 +34,18 @@ app.use(
 
 app.use(express.json());
 
+function requireAdminKey(req, res, next) {
+  const expectedKey = process.env.ADMIN_API_KEY;
+  if (!expectedKey) {
+    return res.status(503).json({ message: "Admin API key is not configured on the server." });
+  }
+  if (req.get("x-admin-key") !== expectedKey) {
+    return res.status(401).json({ message: "Unauthorized: invalid admin API key." });
+  }
+  next();
+}
+
+
 /* =========================
    SLUG FUNCTIONS
 ========================= */
@@ -469,12 +481,25 @@ app.get("/api/ads", async (req, res) => {
   }
 });
 
+function requireAdminKeyForRead(req, res) {
+  const expectedKey = process.env.ADMIN_API_KEY;
+  if (!expectedKey) {
+    res.status(503).json({ message: "Admin API key is not configured on the server." });
+    return false;
+  }
+  if (req.get("x-admin-key") !== expectedKey) {
+    res.status(401).json({ message: "Unauthorized: invalid admin API key." });
+    return false;
+  }
+  return true;
+}
+
 /* =========================
    DOWNLOAD LINKS
 ========================= */
 app.get("/api/downloads", async (req, res) => {
   try {
-    const filter = req.query.includeInactive === "true" ? {} : { active: true };
+    if (req.query.includeInactive === "true" && !requireAdminKeyForRead(req, res)) return;\n    const filter = req.query.includeInactive === "true" ? {} : { active: true };
     const downloads = await Download.find(filter).sort({ order: 1, createdAt: -1 }).lean();
     res.json(downloads);
   } catch (err) {
@@ -482,7 +507,7 @@ app.get("/api/downloads", async (req, res) => {
   }
 });
 
-app.post("/api/downloads", async (req, res) => {
+app.post("/api/downloads", requireAdminKey, async (req, res) => {
   try {
     const { title, type, url, description = "", active = true, order = 0 } = req.body;
     if (!title?.trim() || !["audio", "video"].includes(type) || !url?.trim()) {
@@ -499,7 +524,7 @@ app.post("/api/downloads", async (req, res) => {
   }
 });
 
-app.put("/api/downloads/:id", async (req, res) => {
+app.put("/api/downloads/:id", requireAdminKey, async (req, res) => {
   try {
     const updates = {};
     for (const key of ["title", "type", "url", "description", "active", "order"]) {
@@ -522,7 +547,7 @@ app.put("/api/downloads/:id", async (req, res) => {
   }
 });
 
-app.delete("/api/downloads/:id", async (req, res) => {
+app.delete("/api/downloads/:id", requireAdminKey, async (req, res) => {
   try {
     const item = await Download.findByIdAndDelete(req.params.id);
     if (!item) return res.status(404).json({ message: "Download link not found." });
