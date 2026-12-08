@@ -1,4 +1,3 @@
-import { Download } from "lucide-react";
 import Footer from "../components/Footer";
 import DownloadsSection from "../components/DownloadsSection";
 import "../styles/Downloads.css";
