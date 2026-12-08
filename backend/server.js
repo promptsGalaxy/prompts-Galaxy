@@ -81,33 +81,39 @@ async function generateSlug(text, currentId = null) {
    Supports old Prompt/Prompt2 fields and new prompts[] payloads.
 ========================= */
 function normalizePromptFields(body) {
-  // New format: [{ title, text }]. Title is optional.
-  if (Array.isArray(body.promptItems)) {
-    body.promptItems = body.promptItems
-      .filter((item) => item && typeof item.text === "string" && item.text.trim())
-      .map((item) => ({
-        title: typeof item.title === "string" ? item.title.trim() : "",
-        text: item.text,
-      }));
+  const promptItems = [];
+  const seen = new Set();
+  const addItem = (value) => {
+    const text = typeof value === "string" ? value :
+      value && typeof value === "object" ?
+        (value.text ?? value.prompt ?? value.Prompt ?? value.content ?? "") : "";
+    if (typeof text !== "string" || !text.trim() || seen.has(text)) return;
+    seen.add(text);
+    const title = value && typeof value === "object"
+      ? (value.title ?? value.name ?? value.label ?? "") : "";
+    promptItems.push({ title: typeof title === "string" ? title.trim() : "", text });
+  };
 
-    body.prompts = body.promptItems.map((item) => item.text);
-  } else {
-    // Backward compatibility with old prompts[] and Prompt/Prompt2 fields.
-    const list = Array.isArray(body.prompts)
-      ? body.prompts
-      : [body.Prompt, body.Prompt2];
+  if (Array.isArray(body.promptItems)) body.promptItems.forEach(addItem);
+  if (Array.isArray(body.prompts)) body.prompts.forEach(addItem);
+  Object.keys(body)
+    .filter((key) => /^Prompt\d*$/i.test(key))
+    .sort((a, b) => (Number(a.replace(/\D/g, "")) || 1) - (Number(b.replace(/\D/g, "")) || 1))
+    .forEach((key) => addItem(body[key]));
 
-    body.prompts = list.filter(
-      (value) => typeof value === "string" && value.trim().length > 0,
-    );
+  body.promptItems = promptItems;
+  body.prompts = promptItems.map((item) => item.text);
+  if (promptItems.length > 0) body.Prompt = promptItems[0].text;
+  body.Prompt2 = promptItems[1]?.text || "";
 
-    body.promptItems = body.prompts.map((text) => ({ title: "", text }));
-  }
-
-  // Keep legacy fields populated for SEO, Telegram, and older admin clients.
-  if (body.promptItems.length > 0) body.Prompt = body.promptItems[0].text;
-  body.Prompt2 = body.promptItems[1]?.text || "";
-
+  const normalizeUrls = (value) => {
+    if (Array.isArray(value)) {
+      return value.map((item) => typeof item === "string" ? item.trim() : item?.url?.trim()).filter(Boolean);
+    }
+    return typeof value === "string" ? value.split(/\r?\n/).map((url) => url.trim()).filter(Boolean) : [];
+  };
+  body.audioUrls = normalizeUrls(body.audioUrls);
+  body.videoUrls = normalizeUrls(body.videoUrls);
   return body;
 }
 
