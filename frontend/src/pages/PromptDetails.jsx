@@ -328,6 +328,15 @@ function PromptDetails() {
         <div className="detail-categories">
           <p>{prompt.Category}</p>
         </div>
+        {prompt.description && (
+          <>
+            <h2>Description</h2>
+            <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.7 }}>
+              {prompt.description}
+            </p>
+          </>
+        )}
+
         {promptItems.length > 0 ? promptItems.map((item, index) => (
           <section key={index} style={{ marginTop: 24 }}>
             {item.title?.trim() ? <h2>{item.title}</h2> : null}
@@ -371,14 +380,6 @@ function PromptDetails() {
           </section>
         )) : <p style={{ marginTop: 24 }}>No prompts available for this post.</p>}
 
-        {prompt.description && (
-          <>
-            <h2>Description</h2>
-            <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.7 }}>
-              {prompt.description}
-            </p>
-          </>
-        )}
         {(audioUrls.length > 0 || videoUrls.length > 0) && (
           <section style={{ marginTop: 32 }}>
             <h2>Audio &amp; Video Downloads</h2>
