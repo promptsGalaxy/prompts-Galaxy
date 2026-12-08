@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import Loader from "../components/Loader";
 import "../styles/PromptDetails.css";
 import AdCard from "../components/AdCard";
+import DownloadsSection from "../components/DownloadsSection";
 function PromptDetails() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -324,6 +325,7 @@ function PromptDetails() {
             </p>
           </>
         )}
+        <DownloadsSection />
         <div>
           <h2>
             If you are facing face mismatch issue in chatgpt then do this
