@@ -8,7 +8,6 @@ import { useNavigate } from "react-router-dom";
 import Loader from "../components/Loader";
 import "../styles/PromptDetails.css";
 import AdCard from "../components/AdCard";
-import DownloadsSection from "../components/DownloadsSection";
 function PromptDetails() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -325,7 +324,35 @@ function PromptDetails() {
             </p>
           </>
         )}
-        <DownloadsSection />
+        {(prompt.audioUrls?.length > 0 || prompt.videoUrls?.length > 0) && (
+          <section style={{ marginTop: 32 }}>
+            <h2>Audio &amp; Video Downloads</h2>
+            {prompt.audioUrls?.length > 0 && (
+              <div style={{ marginBottom: 24 }}>
+                <h3>Audio</h3>
+                {prompt.audioUrls.map((url, index) => (
+                  <div key={index} style={{ margin: "12px 0", padding: 14, border: "1px solid #ddd", borderRadius: 10 }}>
+                    <p>Audio {index + 1}</p>
+                    <audio controls preload="none" src={url} style={{ width: "100%" }}>Audio playback is not supported.</audio>
+                    <a href={url} target="_blank" rel="noreferrer" download style={{ display: "inline-block", marginTop: 8 }}>Download Audio {index + 1}</a>
+                  </div>
+                ))}
+              </div>
+            )}
+            {prompt.videoUrls?.length > 0 && (
+              <div>
+                <h3>Video</h3>
+                {prompt.videoUrls.map((url, index) => (
+                  <div key={index} style={{ margin: "12px 0", padding: 14, border: "1px solid #ddd", borderRadius: 10 }}>
+                    <p>Video {index + 1}</p>
+                    <video controls playsInline preload="metadata" src={url} style={{ width: "100%", maxHeight: 420, borderRadius: 8 }}>Video playback is not supported.</video>
+                    <a href={url} target="_blank" rel="noreferrer" download style={{ display: "inline-block", marginTop: 8 }}>Download Video {index + 1}</a>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
         <div>
           <h2>
             If you are facing face mismatch issue in chatgpt then do this
