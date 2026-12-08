@@ -288,12 +288,15 @@ function PromptDetails() {
         <div className="detail-categories">
           <p>{prompt.Category}</p>
         </div>
-        {(Array.isArray(prompt.prompts) && prompt.prompts.length
-          ? prompt.prompts
-          : [prompt.Prompt, prompt.Prompt2].filter(Boolean)
-        ).map((promptText, index) => (
+        {(Array.isArray(prompt.promptItems) && prompt.promptItems.length
+          ? prompt.promptItems
+          : (Array.isArray(prompt.prompts) && prompt.prompts.length
+              ? prompt.prompts
+              : [prompt.Prompt, prompt.Prompt2].filter(Boolean)
+            ).map((text) => ({ title: "", text }))
+        ).map((item, index) => (
           <section key={index} style={{ marginTop: 24 }}>
-            <h2>{(Array.isArray(prompt.prompts) && prompt.prompts.length) || index > 0 ? `Prompt ${index + 1}` : "Prompt"}</h2>
+            {item.title?.trim() ? <h2>{item.title}</h2> : null}
             <div
               style={{
                 background: "#f5f5f5",
@@ -304,9 +307,9 @@ function PromptDetails() {
                 overflowWrap: "anywhere",
               }}
             >
-              {promptText}
+              {item.text}
             </div>
-            <button className="copy-btn" onClick={() => copyPrompt(promptText, index)}>
+            <button className="copy-btn" onClick={() => copyPrompt(item.text, index)}>
               {copiedPromptIndex === index ? (
                 <><Check size={18} /><span>Copied</span></>
               ) : (
