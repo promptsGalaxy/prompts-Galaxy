@@ -10,25 +10,30 @@ import "../styles/PromptDetails.css";
 import AdCard from "../components/AdCard";
 
 function getPromptItems(prompt = {}) {
-  const items = [];
-  const seen = new Set();
-  const addItem = (value) => {
-    const text = typeof value === "string" ? value :
-      value && typeof value === "object" ?
-        (value.text ?? value.prompt ?? value.Prompt ?? value.content ?? "") : "";
-    if (typeof text !== "string" || !text.trim() || seen.has(text)) return;
-    seen.add(text);
-    const title = value && typeof value === "object"
-      ? (value.title ?? value.name ?? value.label ?? "") : "";
-    items.push({ title: typeof title === "string" ? title : "", text });
+  const parseItems = (values) => {
+    if (!Array.isArray(values)) return [];
+    return values.map((value) => {
+      const text = typeof value === "string" ? value :
+        value && typeof value === "object" ?
+          (value.text ?? value.prompt ?? value.Prompt ?? value.content ?? "") : "";
+      const title = value && typeof value === "object"
+        ? (value.title ?? value.name ?? value.label ?? "") : "";
+      return { title: typeof title === "string" ? title : "", text };
+    }).filter((item) => typeof item.text === "string" && item.text.trim());
   };
-  if (Array.isArray(prompt.promptItems)) prompt.promptItems.forEach(addItem);
-  if (Array.isArray(prompt.prompts)) prompt.prompts.forEach(addItem);
-  Object.keys(prompt)
+
+  const legacyValues = Object.keys(prompt)
     .filter((key) => /^Prompt\d*$/i.test(key))
     .sort((a, b) => (Number(a.replace(/\D/g, "")) || 1) - (Number(b.replace(/\D/g, "")) || 1))
-    .forEach((key) => addItem(prompt[key]));
-  return items;
+    .map((key) => prompt[key]);
+  const candidates = [
+    parseItems(prompt.promptItems),
+    parseItems(prompt.prompts),
+    parseItems(legacyValues),
+  ];
+
+  // Prefer the fullest valid source; ties preserve titles from promptItems.
+  return candidates.reduce((best, current) => current.length > best.length ? current : best, []);
 }
 function normalizeUrlList(value) {
   if (Array.isArray(value)) {
