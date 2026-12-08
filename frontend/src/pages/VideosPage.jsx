@@ -63,6 +63,7 @@ function VideosPage() {
         entries.forEach((entry) => {
           const video = entry.target.querySelector("video");
 
+          // Cloudinary embedded players are iframes, not HTML video elements.
           if (!video) return;
 
           if (entry.isIntersecting) {
@@ -113,14 +114,27 @@ function VideosPage() {
             {/* Video Reel */}
             <div className="reel-item">
               <div className="reel-content">
-                <video
-                  ref={(el) => (videoRefs.current[index] = el)}
-                  src={item.mediaUrl}
-                  className="reel-video"
-                  controls
-                  playsInline
-                  muted={muted}
-                />
+                {typeof item.mediaUrl === "string" &&
+                item.mediaUrl.includes("player.cloudinary.com/embed") ? (
+                  <iframe
+                    src={item.mediaUrl}
+                    title={item.Prompt || `Video ${index + 1}`}
+                    className="reel-video"
+                    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+                    allowFullScreen
+                    style={{ border: 0 }}
+                  />
+                ) : (
+                  <video
+                    ref={(el) => (videoRefs.current[index] = el)}
+                    src={item.mediaUrl}
+                    className="reel-video"
+                    controls
+                    playsInline
+                    muted={muted}
+                    preload="metadata"
+                  />
+                )}
 
                 <div className="reel-bottom">
                   <button className="mute-btn" onClick={() => setMuted(!muted)}>
