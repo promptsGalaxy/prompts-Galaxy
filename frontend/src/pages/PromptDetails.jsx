@@ -8,6 +8,38 @@ import { useNavigate } from "react-router-dom";
 import Loader from "../components/Loader";
 import "../styles/PromptDetails.css";
 import AdCard from "../components/AdCard";
+
+function getPromptItems(prompt = {}) {
+  const items = [];
+  const seen = new Set();
+  const addItem = (value) => {
+    const text = typeof value === "string" ? value :
+      value && typeof value === "object" ?
+        (value.text ?? value.prompt ?? value.Prompt ?? value.content ?? "") : "";
+    if (typeof text !== "string" || !text.trim() || seen.has(text)) return;
+    seen.add(text);
+    const title = value && typeof value === "object"
+      ? (value.title ?? value.name ?? value.label ?? "") : "";
+    items.push({ title: typeof title === "string" ? title : "", text });
+  };
+  if (Array.isArray(prompt.promptItems)) prompt.promptItems.forEach(addItem);
+  if (Array.isArray(prompt.prompts)) prompt.prompts.forEach(addItem);
+  Object.keys(prompt)
+    .filter((key) => /^Prompt\d*$/i.test(key))
+    .sort((a, b) => (Number(a.replace(/\D/g, "")) || 1) - (Number(b.replace(/\D/g, "")) || 1))
+    .forEach((key) => addItem(prompt[key]));
+  return items;
+}
+function normalizeUrlList(value) {
+  if (Array.isArray(value)) {
+    return value.map((item) => typeof item === "string" ? item.trim() : item?.url?.trim()).filter(Boolean);
+  }
+  return typeof value === "string" ? value.split(/\r?\n/).map((url) => url.trim()).filter(Boolean) : [];
+}
+function isCloudinaryPlayerUrl(url = "") {
+  return typeof url === "string" && url.includes("player.cloudinary.com/embed");
+}
+
 function PromptDetails() {
   const { slug } = useParams();
   const navigate = useNavigate();
@@ -60,6 +92,10 @@ function PromptDetails() {
   if (loading) return <Loader />;
 
   if (!prompt) return <h2>Prompt not found</h2>;
+  const promptItems = getPromptItems(prompt);
+  const primaryPromptText = promptItems[0]?.text || prompt.Prompt || "AI Prompt";
+  const audioUrls = normalizeUrlList(prompt.audioUrls);
+  const videoUrls = normalizeUrlList(prompt.videoUrls);
   const copyPrompt = async (text, index) => {
     try {
       await navigator.clipboard.writeText(text);
@@ -118,20 +154,20 @@ function PromptDetails() {
       <Helmet htmlAttributes={{ lang: "en" }}>
         <meta
           name="keywords"
-          content={`${prompt.Prompt}, AI Prompt, ChatGPT Prompt, Image Prompt, Video Prompt, MVR Prompts`}
+          content={`${primaryPromptText}, AI Prompt, ChatGPT Prompt, Image Prompt, Video Prompt, MVR Prompts`}
         />
         <meta name="robots" content="index,follow,max-image-preview:large" />
-        <meta name="twitter:title" content={`${prompt.Prompt} | MVR Prompts`} />
+        <meta name="twitter:title" content={`${primaryPromptText.slice(0, 60)} | MVR Prompts`} />
 
         <meta
           name="twitter:description"
-          content={prompt.description || prompt.Prompt.slice(0, 150)}
+          content={prompt.description || primaryPromptText.slice(0, 150)}
         />
-        <title>{prompt.Prompt.slice(0, 60)} | MVR Prompts</title>
+        <title>{primaryPromptText.slice(0, 60)} | MVR Prompts</title>
 
         <meta
           name="description"
-          content={prompt.description || prompt.Prompt.slice(0, 150)}
+          content={prompt.description || primaryPromptText.slice(0, 150)}
         />
         <link
           rel="canonical"
@@ -140,11 +176,11 @@ function PromptDetails() {
 
         <meta property="og:type" content="article" />
 
-        <meta property="og:title" content={`${prompt.Prompt} | MVR Prompts`} />
+        <meta property="og:title" content={`${primaryPromptText} | MVR Prompts`} />
 
         <meta
           property="og:description"
-          content={prompt.description || prompt.Prompt.slice(0, 150)}
+          content={prompt.description || primaryPromptText.slice(0, 150)}
         />
 
         <meta property="og:image" content={prompt.mediaUrl} />
@@ -235,15 +271,13 @@ function PromptDetails() {
               borderRadius: "12px",
             }}
           />
+        ) : isCloudinaryPlayerUrl(prompt.mediaUrl) ? (
+          <iframe src={prompt.mediaUrl} title="Prompt video"
+            allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen
+            style={{ width: "100%", aspectRatio: "16 / 9", border: "none", borderRadius: "12px" }} />
         ) : (
-          <video
-            controls
-            src={prompt.mediaUrl}
-            style={{
-              width: "100%",
-              borderRadius: "12px",
-            }}
-          />
+          <video controls playsInline preload="metadata" src={prompt.mediaUrl}
+            style={{ width: "100%", borderRadius: "12px" }} />
         )}
 
         <div
@@ -288,25 +322,13 @@ function PromptDetails() {
         <div className="detail-categories">
           <p>{prompt.Category}</p>
         </div>
-        {(Array.isArray(prompt.promptItems) && prompt.promptItems.length
-          ? prompt.promptItems
-          : (Array.isArray(prompt.prompts) && prompt.prompts.length
-              ? prompt.prompts
-              : [prompt.Prompt, prompt.Prompt2].filter(Boolean)
-            ).map((text) => ({ title: "", text }))
-        ).map((item, index) => (
+        {promptItems.length > 0 ? promptItems.map((item, index) => (
           <section key={index} style={{ marginTop: 24 }}>
             {item.title?.trim() ? <h2>{item.title}</h2> : null}
-            <div
-              style={{
-                background: "#f5f5f5",
-                padding: 20,
-                borderRadius: 12,
-                lineHeight: 1.7,
-                whiteSpace: "pre-wrap",
-                overflowWrap: "anywhere",
-              }}
-            >
+            <div style={{
+              background: "#f5f5f5", padding: 20, borderRadius: 12,
+              lineHeight: 1.7, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
+            }}>
               {item.text}
             </div>
             <button className="copy-btn" onClick={() => copyPrompt(item.text, index)}>
@@ -317,7 +339,7 @@ function PromptDetails() {
               )}
             </button>
           </section>
-        ))}
+        )) : <p style={{ marginTop: 24 }}>No prompts available for this post.</p>}
 
         {prompt.description && (
           <>
@@ -327,13 +349,13 @@ function PromptDetails() {
             </p>
           </>
         )}
-        {(prompt.audioUrls?.length > 0 || prompt.videoUrls?.length > 0) && (
+        {(audioUrls.length > 0 || videoUrls.length > 0) && (
           <section style={{ marginTop: 32 }}>
             <h2>Audio &amp; Video Downloads</h2>
-            {prompt.audioUrls?.length > 0 && (
+            {audioUrls.length > 0 && (
               <div style={{ marginBottom: 24 }}>
                 <h3>Audio</h3>
-                {prompt.audioUrls.map((url, index) => (
+                {audioUrls.map((url, index) => (
                   <div key={index} style={{ margin: "12px 0", padding: 14, border: "1px solid #ddd", borderRadius: 10 }}>
                     <p>Audio {index + 1}</p>
                     <audio controls preload="none" src={url} style={{ width: "100%" }}>Audio playback is not supported.</audio>
@@ -342,13 +364,22 @@ function PromptDetails() {
                 ))}
               </div>
             )}
-            {prompt.videoUrls?.length > 0 && (
+            {videoUrls.length > 0 && (
               <div>
                 <h3>Video</h3>
-                {prompt.videoUrls.map((url, index) => (
+                {videoUrls.map((url, index) => (
                   <div key={index} style={{ margin: "12px 0", padding: 14, border: "1px solid #ddd", borderRadius: 10 }}>
                     <p>Video {index + 1}</p>
-                    <video controls playsInline preload="metadata" src={url} style={{ width: "100%", maxHeight: 420, borderRadius: 8 }}>Video playback is not supported.</video>
+                    {isCloudinaryPlayerUrl(url) ? (
+                      <iframe src={url} title={`Video ${index + 1}`}
+                        allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen
+                        style={{ width: "100%", aspectRatio: "16 / 9", border: "none", borderRadius: 8 }} />
+                    ) : (
+                      <video controls playsInline preload="metadata" src={url}
+                        style={{ width: "100%", maxHeight: 420, borderRadius: 8 }}>
+                        Video playback is not supported.
+                      </video>
+                    )}
                     <a href={url} target="_blank" rel="noreferrer" download style={{ display: "inline-block", marginTop: 8 }}>Download Video {index + 1}</a>
                   </div>
                 ))}
