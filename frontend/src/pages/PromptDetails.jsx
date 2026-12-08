@@ -13,11 +13,12 @@ function PromptDetails() {
   const navigate = useNavigate();
   const [prompt, setPrompt] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [copiedPrompt1, setCopiedPrompt1] = useState(false);
-  const [copiedPrompt2, setCopiedPrompt2] = useState(false);
+  const [copiedPromptIndex, setCopiedPromptIndex] = useState(-1);
   const [selectedAd, setSelectedAd] = useState(null);
   const [showAd, setShowAd] = useState(true);
   useEffect(() => {
+    setLoading(true);
+    setPrompt(null);
     fetchPrompt();
 
     fetchRandomAd();
@@ -59,19 +60,14 @@ function PromptDetails() {
   if (loading) return <Loader />;
 
   if (!prompt) return <h2>Prompt not found</h2>;
-  const copyPrompt = async (text, type) => {
+  const copyPrompt = async (text, index) => {
     try {
       await navigator.clipboard.writeText(text);
 
       toast.success("Prompt copied!");
 
-      if (type === 1) {
-        setCopiedPrompt1(true);
-        setTimeout(() => setCopiedPrompt1(false), 2000);
-      } else {
-        setCopiedPrompt2(true);
-        setTimeout(() => setCopiedPrompt2(false), 2000);
-      }
+      setCopiedPromptIndex(index);
+      setTimeout(() => setCopiedPromptIndex(-1), 2000);
     } catch {
       toast.error("Copy failed");
     }
@@ -292,82 +288,12 @@ function PromptDetails() {
         <div className="detail-categories">
           <p>{prompt.Category}</p>
         </div>
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginTop: 25,
-          }}
-        >
-          <h2>Prompt</h2>
-        </div>
-
-        <div
-          style={{
-            background: "#f5f5f5",
-            padding: 20,
-            borderRadius: 12,
-            lineHeight: 1.7,
-            whiteSpace: "pre-wrap",
-          }}
-        >
-          {prompt.Prompt}
-        </div>
-        <button
-          className="copy-btn"
-          onClick={() => copyPrompt(prompt.Prompt, 1)}
-        >
-          {copiedPrompt1 ? (
-            <>
-              <Check size={18} />
-              <span>Copied</span>
-            </>
-          ) : (
-            <>
-              <Copy size={18} />
-              <span>Copy Prompt</span>
-            </>
-          )}
-        </button>
-
-        {prompt.description && (
-          <>
-            <h2>Description</h2>
-            <p>{prompt.description}</p>
-          </>
-        )}
-
-        {prompt.Prompt2 && (
-          <>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginTop: 30,
-              }}
-            >
-              <h2>Prompt 2</h2>
-
-              <button
-                className="copy-btn"
-                onClick={() => copyPrompt(prompt.Prompt2, 2)}
-              >
-                {copiedPrompt2 ? (
-                  <>
-                    <Check size={18} />
-                    <span>Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy size={18} />
-                    <span>Copy Prompt</span>
-                  </>
-                )}
-              </button>
-            </div>
-
+        {(Array.isArray(prompt.prompts) && prompt.prompts.length
+          ? prompt.prompts
+          : [prompt.Prompt, prompt.Prompt2].filter(Boolean)
+        ).map((promptText, index) => (
+          <section key={index} style={{ marginTop: 24 }}>
+            <h2>{(Array.isArray(prompt.prompts) && prompt.prompts.length) || index > 0 ? `Prompt ${index + 1}` : "Prompt"}</h2>
             <div
               style={{
                 background: "#f5f5f5",
@@ -375,10 +301,27 @@ function PromptDetails() {
                 borderRadius: 12,
                 lineHeight: 1.7,
                 whiteSpace: "pre-wrap",
+                overflowWrap: "anywhere",
               }}
             >
-              {prompt.Prompt2}
+              {promptText}
             </div>
+            <button className="copy-btn" onClick={() => copyPrompt(promptText, index)}>
+              {copiedPromptIndex === index ? (
+                <><Check size={18} /><span>Copied</span></>
+              ) : (
+                <><Copy size={18} /><span>Copy Prompt {index + 1}</span></>
+              )}
+            </button>
+          </section>
+        ))}
+
+        {prompt.description && (
+          <>
+            <h2>Description</h2>
+            <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.7 }}>
+              {prompt.description}
+            </p>
           </>
         )}
         <div>
