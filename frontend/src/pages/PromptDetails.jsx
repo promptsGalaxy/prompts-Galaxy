@@ -51,6 +51,7 @@ function PromptDetails() {
   const [prompt, setPrompt] = useState(null);
   const [loading, setLoading] = useState(true);
   const [copiedPromptIndex, setCopiedPromptIndex] = useState(-1);
+  const [expandedPrompts, setExpandedPrompts] = useState({});
   const [selectedAd, setSelectedAd] = useState(null);
   const [showAd, setShowAd] = useState(true);
   useEffect(() => {
@@ -331,11 +332,35 @@ function PromptDetails() {
           <section key={index} style={{ marginTop: 24 }}>
             {item.title?.trim() ? <h2>{item.title}</h2> : null}
             <div style={{
-              background: "#f5f5f5", padding: 20, borderRadius: 12,
-              lineHeight: 1.7, whiteSpace: "pre-wrap", overflowWrap: "anywhere",
+              background: "#f5f5f5",
+              padding: 20,
+              borderRadius: 12,
+              lineHeight: 1.7,
+              whiteSpace: "pre-wrap",
+              overflowWrap: "anywhere",
+              maxHeight: expandedPrompts[index] ? "none" : "8.5em",
+              overflow: "hidden",
             }}>
               {item.text}
             </div>
+            {item.text.split("\\n").length > 5 || item.text.length > 350 ? (
+              <button
+                type="button"
+                onClick={() => setExpandedPrompts((previous) => ({
+                  ...previous,
+                  [index]: !previous[index],
+                }))}
+                style={{
+                  marginTop: 8,
+                  padding: "7px 12px",
+                  border: "none",
+                  borderRadius: 8,
+                  cursor: "pointer",
+                }}
+              >
+                {expandedPrompts[index] ? "Read less" : "Read more"}
+              </button>
+            ) : null}
             <button className="copy-btn" onClick={() => copyPrompt(item.text, index)}>
               {copiedPromptIndex === index ? (
                 <><Check size={18} /><span>Copied</span></>
