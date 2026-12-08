@@ -17,6 +17,8 @@ const PromptSchema = new mongoose.Schema(
       default: [],
     },
     description: String,
+    audioUrls: { type: [String], default: [] },
+    videoUrls: { type: [String], default: [] },
 
     slug: {
       type: String,
