@@ -81,17 +81,32 @@ async function generateSlug(text, currentId = null) {
    Supports old Prompt/Prompt2 fields and new prompts[] payloads.
 ========================= */
 function normalizePromptFields(body) {
-  const list = Array.isArray(body.prompts)
-    ? body.prompts
-    : [body.Prompt, body.Prompt2];
+  // New format: [{ title, text }]. Title is optional.
+  if (Array.isArray(body.promptItems)) {
+    body.promptItems = body.promptItems
+      .filter((item) => item && typeof item.text === "string" && item.text.trim())
+      .map((item) => ({
+        title: typeof item.title === "string" ? item.title.trim() : "",
+        text: item.text,
+      }));
 
-  body.prompts = list.filter(
-    (value) => typeof value === "string" && value.trim().length > 0,
-  );
+    body.prompts = body.promptItems.map((item) => item.text);
+  } else {
+    // Backward compatibility with old prompts[] and Prompt/Prompt2 fields.
+    const list = Array.isArray(body.prompts)
+      ? body.prompts
+      : [body.Prompt, body.Prompt2];
+
+    body.prompts = list.filter(
+      (value) => typeof value === "string" && value.trim().length > 0,
+    );
+
+    body.promptItems = body.prompts.map((text) => ({ title: "", text }));
+  }
 
   // Keep legacy fields populated for SEO, Telegram, and older admin clients.
-  if (body.prompts.length > 0) body.Prompt = body.prompts[0];
-  body.Prompt2 = body.prompts[1] || "";
+  if (body.promptItems.length > 0) body.Prompt = body.promptItems[0].text;
+  body.Prompt2 = body.promptItems[1]?.text || "";
 
   return body;
 }
