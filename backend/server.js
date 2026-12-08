@@ -499,7 +499,8 @@ function requireAdminKeyForRead(req, res) {
 ========================= */
 app.get("/api/downloads", async (req, res) => {
   try {
-    if (req.query.includeInactive === "true" && !requireAdminKeyForRead(req, res)) return;\n    const filter = req.query.includeInactive === "true" ? {} : { active: true };
+    if (req.query.includeInactive === "true" && !requireAdminKeyForRead(req, res)) return;
+    const filter = req.query.includeInactive === "true" ? {} : { active: true };
     const downloads = await Download.find(filter).sort({ order: 1, createdAt: -1 }).lean();
     res.json(downloads);
   } catch (err) {
