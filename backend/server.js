@@ -7,6 +7,7 @@ const connectDB = require("./config/db");
 const Prompt = require("./Prompt");
 const Ad = require("./Ad");
 const Click = require("./Click");
+const Download = require("./Download");
 const sendTelegramPost = require("./telegram");
 
 const app = express();
@@ -465,6 +466,69 @@ app.get("/api/ads", async (req, res) => {
     res.status(500).json({
       message: err.message,
     });
+  }
+});
+
+/* =========================
+   DOWNLOAD LINKS
+========================= */
+app.get("/api/downloads", async (req, res) => {
+  try {
+    const filter = req.query.includeInactive === "true" ? {} : { active: true };
+    const downloads = await Download.find(filter).sort({ order: 1, createdAt: -1 }).lean();
+    res.json(downloads);
+  } catch (err) {
+    res.status(500).json({ message: err.message });
+  }
+});
+
+app.post("/api/downloads", async (req, res) => {
+  try {
+    const { title, type, url, description = "", active = true, order = 0 } = req.body;
+    if (!title?.trim() || !["audio", "video"].includes(type) || !url?.trim()) {
+      return res.status(400).json({ message: "Title, valid type (audio/video), and URL are required." });
+    }
+    const parsedUrl = new URL(url);
+    if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+      return res.status(400).json({ message: "Only HTTP and HTTPS URLs are allowed." });
+    }
+    const item = await Download.create({ title, type, url, description, active, order });
+    res.status(201).json(item);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+app.put("/api/downloads/:id", async (req, res) => {
+  try {
+    const updates = {};
+    for (const key of ["title", "type", "url", "description", "active", "order"]) {
+      if (req.body[key] !== undefined) updates[key] = req.body[key];
+    }
+    if (updates.type !== undefined && !["audio", "video"].includes(updates.type)) {
+      return res.status(400).json({ message: "Type must be audio or video." });
+    }
+    if (updates.url !== undefined) {
+      const parsedUrl = new URL(updates.url);
+      if (!["http:", "https:"].includes(parsedUrl.protocol)) {
+        return res.status(400).json({ message: "Only HTTP and HTTPS URLs are allowed." });
+      }
+    }
+    const item = await Download.findByIdAndUpdate(req.params.id, updates, { new: true, runValidators: true });
+    if (!item) return res.status(404).json({ message: "Download link not found." });
+    res.json(item);
+  } catch (err) {
+    res.status(400).json({ message: err.message });
+  }
+});
+
+app.delete("/api/downloads/:id", async (req, res) => {
+  try {
+    const item = await Download.findByIdAndDelete(req.params.id);
+    if (!item) return res.status(404).json({ message: "Download link not found." });
+    res.json({ success: true, message: "Download link deleted." });
+  } catch (err) {
+    res.status(400).json({ message: err.message });
   }
 });
 
