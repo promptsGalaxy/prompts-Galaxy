@@ -77,6 +77,26 @@ async function generateSlug(text, currentId = null) {
 }
 
 /* =========================
+   NORMALIZE PROMPT LIST
+   Supports old Prompt/Prompt2 fields and new prompts[] payloads.
+========================= */
+function normalizePromptFields(body) {
+  const list = Array.isArray(body.prompts)
+    ? body.prompts
+    : [body.Prompt, body.Prompt2];
+
+  body.prompts = list.filter(
+    (value) => typeof value === "string" && value.trim().length > 0,
+  );
+
+  // Keep legacy fields populated for SEO, Telegram, and older admin clients.
+  if (body.prompts.length > 0) body.Prompt = body.prompts[0];
+  body.Prompt2 = body.prompts[1] || "";
+
+  return body;
+}
+
+/* =========================
    GET PROMPTS
 ========================= */
 
@@ -454,7 +474,8 @@ app.get("/api/ads", async (req, res) => {
 
 app.post("/api/prompts", async (req, res) => {
   try {
-    req.body.slug = await generateSlug(req.body.Prompt);
+    normalizePromptFields(req.body);
+    req.body.slug = await generateSlug(req.body.Prompt || "video-prompt");
 
     const prompt = await Prompt.create(req.body);
 
@@ -482,7 +503,8 @@ app.post("/api/prompts", async (req, res) => {
 
 app.put("/api/prompts/:id", async (req, res) => {
   try {
-    req.body.slug = await generateSlug(req.body.Prompt, req.params.id);
+    normalizePromptFields(req.body);
+    req.body.slug = await generateSlug(req.body.Prompt || "video-prompt", req.params.id);
 
     const updatedPrompt = await Prompt.findByIdAndUpdate(
       req.params.id,
