@@ -9,6 +9,7 @@ import TermsOfService from "./pages/TermsOfService";
 import DataDeletion from "./pages/DataDeletion";
 import Categories from "./pages/Categories";
 import CategoryPrompts from "./pages/CategoryPrompts";
+import DownloadsPage from "./pages/DownloadsPage";
 import "./App.css";
 
 function App() {
@@ -19,6 +20,7 @@ function App() {
       <Routes>
         <Route path="/" element={<ImagesPage />} />
         <Route path="/videos" element={<VideosPage />} />
+        <Route path="/downloads" element={<DownloadsPage />} />
         <Route path="/search" element={<SearchResultsPage />} />
         <Route path="/prompt/:slug" element={<PromptDetails />} />
         <Route path="/categories" element={<Categories />} />
