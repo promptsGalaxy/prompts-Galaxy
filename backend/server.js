@@ -81,30 +81,36 @@ async function generateSlug(text, currentId = null) {
    Supports old Prompt/Prompt2 fields and new prompts[] payloads.
 ========================= */
 function normalizePromptFields(body) {
-  const promptItems = [];
-  const seen = new Set();
-  const addItem = (value) => {
-    const text = typeof value === "string" ? value :
-      value && typeof value === "object" ?
-        (value.text ?? value.prompt ?? value.Prompt ?? value.content ?? "") : "";
-    if (typeof text !== "string" || !text.trim() || seen.has(text)) return;
-    seen.add(text);
-    const title = value && typeof value === "object"
-      ? (value.title ?? value.name ?? value.label ?? "") : "";
-    promptItems.push({ title: typeof title === "string" ? title.trim() : "", text });
+  const parseItems = (values) => {
+    if (!Array.isArray(values)) return [];
+    return values.map((value) => {
+      const text = typeof value === "string" ? value :
+        value && typeof value === "object" ?
+          (value.text ?? value.prompt ?? value.Prompt ?? value.content ?? "") : "";
+      const title = value && typeof value === "object"
+        ? (value.title ?? value.name ?? value.label ?? "") : "";
+      return { title: typeof title === "string" ? title.trim() : "", text };
+    }).filter((item) => typeof item.text === "string" && item.text.trim());
   };
 
-  if (Array.isArray(body.promptItems)) body.promptItems.forEach(addItem);
-  if (Array.isArray(body.prompts)) body.prompts.forEach(addItem);
-  Object.keys(body)
+  const legacyValues = Object.keys(body)
     .filter((key) => /^Prompt\d*$/i.test(key))
     .sort((a, b) => (Number(a.replace(/\D/g, "")) || 1) - (Number(b.replace(/\D/g, "")) || 1))
-    .forEach((key) => addItem(body[key]));
+    .map((key) => body[key]);
 
-  body.promptItems = promptItems;
-  body.prompts = promptItems.map((item) => item.text);
-  if (promptItems.length > 0) body.Prompt = promptItems[0].text;
-  body.Prompt2 = promptItems[1]?.text || "";
+  const candidates = [
+    parseItems(body.promptItems),
+    parseItems(body.prompts),
+    parseItems(legacyValues),
+  ];
+  body.promptItems = candidates.reduce(
+    (best, current) => current.length > best.length ? current : best,
+    [],
+  );
+  body.prompts = body.promptItems.map((item) => item.text);
+
+  if (body.promptItems.length > 0) body.Prompt = body.promptItems[0].text;
+  body.Prompt2 = body.promptItems[1]?.text || "";
 
   const normalizeUrls = (value) => {
     if (Array.isArray(value)) {
