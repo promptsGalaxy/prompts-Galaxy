@@ -16,6 +16,15 @@ const PromptSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    promptItems: {
+      type: [
+        {
+          title: { type: String, default: "" },
+          text: { type: String, required: true },
+        },
+      ],
+      default: [],
+    },
     description: String,
     audioUrls: { type: [String], default: [] },
     videoUrls: { type: [String], default: [] },
