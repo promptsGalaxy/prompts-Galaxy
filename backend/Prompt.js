@@ -12,6 +12,10 @@ const PromptSchema = new mongoose.Schema(
     mediaUrl: String,
     Prompt: String,
     Prompt2: String,
+    prompts: {
+      type: [String],
+      default: [],
+    },
     description: String,
 
     slug: {
