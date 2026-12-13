@@ -8,6 +8,8 @@ const Prompt = require("./Prompt");
 const Ad = require("./Ad");
 const Click = require("./Click");
 const sendTelegramPost = require("./telegram");
+const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
+const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 
 const app = express();
 
@@ -32,6 +34,54 @@ app.use(
 );
 
 app.use(express.json());
+
+/* =========================
+   CLOUDFLARE R2 DIRECT UPLOAD
+========================= */
+const r2Config = {
+  accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+  bucket: process.env.R2_BUCKET_NAME,
+  publicBaseUrl: (process.env.R2_PUBLIC_BASE_URL || "").replace(/\\/$/, ""),
+};
+const r2 = new S3Client({
+  region: "auto",
+  endpoint: r2Config.accountId ? `https://${r2Config.accountId}.r2.cloudflarestorage.com` : undefined,
+  credentials: process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY ? {
+    accessKeyId: process.env.R2_ACCESS_KEY_ID,
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY,
+  } : undefined,
+});
+
+app.post("/api/media/presign", async (req, res) => {
+  try {
+    const configuredKey = process.env.ADMIN_API_KEY;
+    if (!configuredKey || req.get("x-admin-key") !== configuredKey) {
+      return res.status(401).json({ message: "Unauthorized admin upload" });
+    }
+    if (!r2Config.accountId || !r2Config.bucket || !r2Config.publicBaseUrl || !process.env.R2_ACCESS_KEY_ID || !process.env.R2_SECRET_ACCESS_KEY) {
+      return res.status(503).json({ message: "Cloudflare R2 is not configured on the backend" });
+    }
+    const { fileName, contentType, size, folder } = req.body || {};
+    const allowedFolders = ["images", "videos", "audio"];
+    if (!allowedFolders.includes(folder)) return res.status(400).json({ message: "Invalid media folder" });
+    if (typeof fileName !== "string" || !fileName.trim() || typeof contentType !== "string") {
+      return res.status(400).json({ message: "File name and content type are required" });
+    }
+    const allowedType = folder === "images" ? contentType.startsWith("image/") : folder === "videos" ? contentType.startsWith("video/") : contentType.startsWith("audio/");
+    if (!allowedType) return res.status(415).json({ message: "File type does not match the selected media category" });
+    if (!Number.isFinite(Number(size)) || Number(size) <= 0 || Number(size) > 500 * 1024 * 1024) {
+      return res.status(413).json({ message: "File size must be between 1 byte and 500 MB" });
+    }
+    const extension = fileName.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 10);
+    const key = `${folder}/${Date.now()}-${require("crypto").randomUUID()}${extension ? "." + extension : ""}`;
+    const command = new PutObjectCommand({ Bucket: r2Config.bucket, Key: key, ContentType: contentType });
+    const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 900 });
+    return res.json({ uploadUrl, publicUrl: `${r2Config.publicBaseUrl}/${key}`, key });
+  } catch (err) {
+    console.error("R2 PRESIGN ERROR:", err);
+    return res.status(500).json({ message: "Could not prepare media upload" });
+  }
+});
 
 /* =========================
    SLUG FUNCTIONS
