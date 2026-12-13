@@ -23,6 +23,8 @@ connectDB();
 
 app.use(
   cors({
+    allowedHeaders: ["Content-Type", "x-admin-key"],
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     origin: [
       "http://localhost:5173",
       "https://prompts-admin-panel-devil.vercel.app",
@@ -41,7 +43,7 @@ app.use(express.json());
 const r2Config = {
   accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
   bucket: process.env.R2_BUCKET_NAME,
-  publicBaseUrl: (process.env.R2_PUBLIC_BASE_URL || "").replace(/\\/$/, ""),
+  publicBaseUrl: (process.env.R2_PUBLIC_BASE_URL || "").replace(/\/$/, ""),
 };
 const r2 = new S3Client({
   region: "auto",
