@@ -13,6 +13,7 @@ import "./App.css";
 import {AuthProvider,Login,Protected} from "./auth";
 import SavedPrompts from "./pages/SavedPrompts";
 import AdminPanel from "./pages/AdminPanel";
+import AccountRecovery from "./pages/AccountRecovery";
 
 function App() {
   return (
@@ -22,6 +23,10 @@ function App() {
 
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<AccountRecovery key="forgot" mode="forgot"/>}/>
+        <Route path="/resend-verification" element={<AccountRecovery key="resend" mode="resend"/>}/>
+        <Route path="/verify-email" element={<AccountRecovery key="verify" mode="verify"/>}/>
+        <Route path="/reset-password" element={<AccountRecovery key="reset" mode="reset"/>}/>
         <Route path="/saved" element={<Protected><SavedPrompts /></Protected>} />
         <Route path="/admin" element={<Protected admin><AdminPanel /></Protected>} />
         <Route path="/" element={<ImagesPage />} />
