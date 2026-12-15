@@ -136,10 +136,26 @@ app.post("/api/media/upload-fallback", requireAdmin,
       }), {abortSignal:AbortSignal.timeout(90000)});
       return res.status(201).json({publicUrl:r2Config.publicBaseUrl+"/"+key,key});
     } catch (error) {
-      const code=String(error.name||"UploadError").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,80);
+      // Do not log raw SDK errors, headers, request URLs or credentials.
+      const safeCode=value=>typeof value==="string"&&/^[A-Za-z0-9_-]{1,80}$/.test(value)?value:undefined;
+      const chain=[error,error.cause,...(Array.isArray(error.errors)?error.errors.slice(0,4):[])].filter(Boolean);
+      const codes=[...new Set(chain.flatMap(e=>[safeCode(e.name),safeCode(e.code),safeCode(e.Code),safeCode(e.errno),safeCode(e.syscall)]).filter(Boolean))];
       const status=error.$metadata?.httpStatusCode;
-      console.error("R2 fallback upload failed",code,status||"");
-      return res.status(502).json({message:"Backend to R2 upload failed ("+code+(status?", HTTP "+status:"")+"). Check R2 credentials, bucket permissions and Render logs."});
+      // Classify message text without ever printing it, including for errors lacking a code.
+      const messages=chain.map(e=>String(e.message||"")).join(" ");
+      const hint=/getaddrinfo|ENOTFOUND|EAI_AGAIN/i.test(messages)?"DNS resolution":
+        /certificate|TLS|SSL/i.test(messages)?"TLS connection":
+        /socket hang up|ECONNRESET|network socket disconnected/i.test(messages)?"Connection reset":
+        /timeout|timed out|abort/i.test(messages)?"Timeout":
+        /credential|access key/i.test(messages)?"Credentials":
+        /signature/i.test(messages)?"Signature":
+        /access denied|forbidden/i.test(messages)?"Permissions":
+        /bucket/i.test(messages)?"Bucket configuration":
+        /invalid endpoint|invalid url|invalid hostname/i.test(messages)?"Endpoint configuration":"Unclassified";
+      const diagnostic={codes,status:status||null,hint,attempts:error.$metadata?.attempts||null};
+      console.error("R2 fallback upload failed",JSON.stringify(diagnostic));
+      const detail=codes.join(", ")||"UploadError";
+      return res.status(502).json({message:"Backend to R2 upload failed ("+detail+(status?", HTTP "+status:"")+"). "+hint+". Check Render logs."});
     }
   },
   (error,req,res,next)=>{
