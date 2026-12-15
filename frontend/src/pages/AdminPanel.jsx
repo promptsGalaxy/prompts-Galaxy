@@ -14,31 +14,19 @@ export default function AdminPanel(){
   useEffect(()=>{let active=true;API.get("/api/admin/prompts",{params:{page}}).then(({data})=>{if(active){setPosts(data.prompts);setPages(data.totalPages);setTotal(data.total);if(page>data.totalPages)setPage(data.totalPages);}}).catch(e=>{if(active)setError(e.response?.data?.message||"Could not load posts");});return()=>{active=false;};},[page,revision]);
   function reset(p){setForm(p?normalize(p):blank());setFiles({main:null,audio:[],video:[]});setFormKey(k=>k+1);setError("");}
   async function upload(file,folder){
-    setProgress("Uploading "+file.name);
-    const {data}=await API.post("/api/media/presign",{fileName:file.name,contentType:file.type,size:file.size,folder});
+    if(file.size>90000000)throw new Error("Worker upload limit is 90 MB per file.");
+    setProgress("Preparing secure upload: "+file.name);
+    const {data}=await API.post("/api/media/worker-ticket",{contentType:file.type,size:file.size,folder});
+    setProgress("Uploading to Cloudflare R2: "+file.name);
     let response;
-    let failure;
-    try{
-      response=await fetch(data.uploadUrl,{method:"PUT",headers:{"Content-Type":file.type},body:file});
-      if(response.ok)return data.publicUrl;
-      failure="Direct R2 upload failed (HTTP "+response.status+").";
-    }catch{
-      failure="Browser could not connect to Cloudflare R2.";
+    try {
+      response=await fetch(data.uploadUrl,{method:"PUT",headers:{"Content-Type":data.contentType,"X-Upload-Token":data.uploadToken},body:file,redirect:"error",credentials:"omit",referrerPolicy:"no-referrer"});
+    }catch{throw new Error("Could not connect to upload Worker. Check Worker deployment and browser network.");}
+    const result=await response.json().catch(()=>null);
+    if(response.status!==201||result?.key!==data.key||result?.size!==file.size){
+      throw new Error(result?.message||"Worker upload not confirmed (HTTP "+response.status+"). Check Worker code and bindings.");
     }
-    if(file.size>20*1024*1024){
-      throw new Error(failure+" Backend fallback supports files up to 20 MB. Try a smaller file or another network.");
-    }
-    if(response && ![400,403,408,429,500,502,503,504].includes(response.status)){
-      throw new Error(failure);
-    }
-    setProgress("Direct upload failed. Retrying through backend: "+file.name);
-    const result=await API.post("/api/media/upload-fallback",file,{
-      params:{folder},
-      headers:{"Content-Type":file.type},
-      timeout:120000
-    });
-    if(typeof result.data?.publicUrl!=="string")throw new Error("Backend returned no uploaded media URL.");
-    return result.data.publicUrl;
+    return data.publicUrl;
   }
   async function submit(e){
     e.preventDefault();setError("");

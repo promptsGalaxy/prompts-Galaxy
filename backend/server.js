@@ -97,6 +97,27 @@ const fallbackTypes = {
   videos: {"video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"},
   audio: {"audio/mpeg":"mp3","audio/mp4":"m4a","audio/wav":"wav","audio/x-wav":"wav","audio/ogg":"ogg","audio/webm":"webm","audio/aac":"aac","audio/flac":"flac"},
 };
+// Worker upload tickets: the browser never receives the permanent shared secret.
+app.post("/api/media/worker-ticket", requireAdmin, (req,res)=>{
+  res.set("Cache-Control","no-store");
+  const secret=process.env.WORKER_UPLOAD_SECRET||"";
+  let worker,publicBase;
+  try {
+    worker=new URL(process.env.WORKER_UPLOAD_URL||"");
+    publicBase=new URL(r2Config.publicBaseUrl);
+    if(!/^[a-f0-9]{64}$/i.test(secret)||[worker,publicBase].some(u=>u.protocol!=="https:"||u.username||u.password||u.search||u.hash||u.pathname!=="/"))throw Error("Invalid configuration");
+  } catch {return res.status(503).json({message:"Configure Worker URL, shared secret and public media URL on Render"});}
+  const {folder,contentType,size}=req.body||{};
+  const mime=typeof contentType==="string"?contentType.trim().toLowerCase():"";
+  if(typeof folder!=="string"||!Object.hasOwn(fallbackTypes,folder)||!Object.hasOwn(fallbackTypes[folder],mime))return res.status(415).json({message:"Unsupported media type"});
+  if(!Number.isSafeInteger(size)||size<1||size>90000000)return res.status(413).json({message:"Worker upload supports files up to 90 MB"});
+  const crypto=require("node:crypto");
+  const key=folder+"/"+Date.now()+"-"+crypto.randomUUID()+"."+fallbackTypes[folder][mime];
+  const expires=Math.floor(Date.now()/1000)+600;
+  const signature=crypto.createHmac("sha256",secret).update(JSON.stringify([key,mime,size,expires])).digest("hex");
+  return res.json({uploadUrl:worker.origin+"/upload/"+key,publicUrl:publicBase.origin+"/"+key,key,uploadToken:expires+"."+size+"."+signature,contentType:mime});
+});
+
 let fallbackActive = 0;
 app.post("/api/media/upload-fallback", requireAdmin,
   (req, res, next) => {
