@@ -49,6 +49,9 @@ const r2Config = {
 };
 const r2 = new S3Client({
   region: "auto",
+  // Presigned browser uploads have no body at signing time. Do not sign an empty CRC32.
+  requestChecksumCalculation: "WHEN_REQUIRED",
+  responseChecksumValidation: "WHEN_REQUIRED",
   // Cloudflare R2 S3 API expects the bucket in the URL path.
   // Force path-style URLs instead of <bucket>.<account>.r2.cloudflarestorage.com.
   forcePathStyle: true,
@@ -78,7 +81,7 @@ app.post("/api/media/presign", requireAdmin, async (req, res) => {
     const extension = fileName.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 10);
     const key = `${folder}/${Date.now()}-${require("crypto").randomUUID()}${extension ? "." + extension : ""}`;
     const command = new PutObjectCommand({ Bucket: r2Config.bucket, Key: key, ContentType: contentType });
-    const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 900 });
+    const uploadUrl = await getSignedUrl(r2, command, { expiresIn: 900, signableHeaders: new Set(["content-type"]) });
     return res.json({ uploadUrl, publicUrl: `${r2Config.publicBaseUrl}/${key}`, key });
   } catch (err) {
     console.error("R2 PRESIGN ERROR:", err);

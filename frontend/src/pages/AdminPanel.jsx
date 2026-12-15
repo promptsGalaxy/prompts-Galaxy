@@ -16,8 +16,16 @@ export default function AdminPanel(){
   async function upload(file,folder){
     setProgress("Uploading "+file.name);
     const {data}=await API.post("/api/media/presign",{fileName:file.name,contentType:file.type,size:file.size,folder});
-    const response=await fetch(data.uploadUrl,{method:"PUT",headers:{"Content-Type":file.type},body:file});
-    if(!response.ok)throw new Error("R2 upload failed ("+response.status+")");
+    let response;
+    try {
+      response=await fetch(data.uploadUrl,{method:"PUT",headers:{"Content-Type":file.type},body:file});
+    } catch {
+      throw new Error("Could not connect to Cloudflare R2. Check bucket CORS (website origin, PUT, Content-Type) and your network, then retry.");
+    }
+    if(!response.ok){
+      const reason=response.status===403?" Check the signed URL, R2 permissions and Content-Type.":response.status===400?" Check file type and upload signing configuration.":"";
+      throw new Error("R2 upload failed (HTTP "+response.status+")."+reason);
+    }
     return data.publicUrl;
   }
   async function submit(e){
