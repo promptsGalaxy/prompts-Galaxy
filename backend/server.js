@@ -89,6 +89,66 @@ app.post("/api/media/presign", requireAdmin, async (req, res) => {
   }
 });
 
+// Authenticated, bounded fallback when the browser cannot reach the R2 S3 endpoint.
+// Keep large media on direct uploads to avoid exhausting the Render service.
+const FALLBACK_LIMIT = 20 * 1024 * 1024;
+const fallbackTypes = {
+  images: {"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/gif":"gif","image/avif":"avif"},
+  videos: {"video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"},
+  audio: {"audio/mpeg":"mp3","audio/mp4":"m4a","audio/wav":"wav","audio/x-wav":"wav","audio/ogg":"ogg","audio/webm":"webm","audio/aac":"aac","audio/flac":"flac"},
+};
+let fallbackActive = 0;
+app.post("/api/media/upload-fallback", requireAdmin,
+  (req, res, next) => {
+    if (!r2Config.accountId || !r2Config.bucket || !r2Config.publicBaseUrl ||
+      !process.env.R2_ACCESS_KEY_ID || !process.env.R2_SECRET_ACCESS_KEY) {
+      return res.status(503).json({message:"Cloudflare R2 is not configured on the backend"});
+    }
+    const folder = req.query.folder;
+    const mime = (req.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    if (typeof folder !== "string" || !Object.hasOwn(fallbackTypes, folder) ||
+      !Object.hasOwn(fallbackTypes[folder], mime)) {
+      return res.status(415).json({message:"Unsupported media type for backend upload"});
+    }
+    if (Number(req.get("Content-Length")) > FALLBACK_LIMIT) {
+      return res.status(413).json({message:"Backend upload limit is 20 MB"});
+    }
+    if (fallbackActive >= 2) return res.status(429).json({message:"Too many uploads. Try again shortly."});
+    fallbackActive++;
+    let released=false;
+    const release=()=>{if(!released){released=true;fallbackActive--;}};
+    res.once("finish",release);
+    res.once("close",release);
+    req.r2Fallback={folder,mime,extension:fallbackTypes[folder][mime]};
+    next();
+  },
+  express.raw({type:()=>true,limit:FALLBACK_LIMIT,inflate:false}),
+  async (req,res) => {
+    if (!Buffer.isBuffer(req.body) || !req.body.length) {
+      return res.status(400).json({message:"Media file is empty or invalid"});
+    }
+    const {folder,mime,extension}=req.r2Fallback;
+    const key=folder+"/"+Date.now()+"-"+require("node:crypto").randomUUID()+"."+extension;
+    try {
+      await r2.send(new PutObjectCommand({
+        Bucket:r2Config.bucket,Key:key,Body:req.body,
+        ContentType:mime,ContentLength:req.body.length,
+      }), {abortSignal:AbortSignal.timeout(90000)});
+      return res.status(201).json({publicUrl:r2Config.publicBaseUrl+"/"+key,key});
+    } catch (error) {
+      const code=String(error.name||"UploadError").replace(/[^a-zA-Z0-9_-]/g,"").slice(0,80);
+      const status=error.$metadata?.httpStatusCode;
+      console.error("R2 fallback upload failed",code,status||"");
+      return res.status(502).json({message:"Backend to R2 upload failed ("+code+(status?", HTTP "+status:"")+"). Check R2 credentials, bucket permissions and Render logs."});
+    }
+  },
+  (error,req,res,next)=>{
+    if(error.type==="entity.too.large") return res.status(413).json({message:"Backend upload limit is 20 MB"});
+    if(error.type==="encoding.unsupported") return res.status(415).json({message:"Unsupported upload encoding"});
+    next(error);
+  }
+);
+
 /* =========================
    SLUG FUNCTIONS
 ========================= */

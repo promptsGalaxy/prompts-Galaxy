@@ -17,16 +17,28 @@ export default function AdminPanel(){
     setProgress("Uploading "+file.name);
     const {data}=await API.post("/api/media/presign",{fileName:file.name,contentType:file.type,size:file.size,folder});
     let response;
-    try {
+    let failure;
+    try{
       response=await fetch(data.uploadUrl,{method:"PUT",headers:{"Content-Type":file.type},body:file});
-    } catch {
-      throw new Error("Could not connect to Cloudflare R2. Check bucket CORS (website origin, PUT, Content-Type) and your network, then retry.");
+      if(response.ok)return data.publicUrl;
+      failure="Direct R2 upload failed (HTTP "+response.status+").";
+    }catch{
+      failure="Browser could not connect to Cloudflare R2.";
     }
-    if(!response.ok){
-      const reason=response.status===403?" Check the signed URL, R2 permissions and Content-Type.":response.status===400?" Check file type and upload signing configuration.":"";
-      throw new Error("R2 upload failed (HTTP "+response.status+")."+reason);
+    if(file.size>20*1024*1024){
+      throw new Error(failure+" Backend fallback supports files up to 20 MB. Try a smaller file or another network.");
     }
-    return data.publicUrl;
+    if(response && ![400,403,408,429,500,502,503,504].includes(response.status)){
+      throw new Error(failure);
+    }
+    setProgress("Direct upload failed. Retrying through backend: "+file.name);
+    const result=await API.post("/api/media/upload-fallback",file,{
+      params:{folder},
+      headers:{"Content-Type":file.type},
+      timeout:120000
+    });
+    if(typeof result.data?.publicUrl!=="string")throw new Error("Backend returned no uploaded media URL.");
+    return result.data.publicUrl;
   }
   async function submit(e){
     e.preventDefault();setError("");
