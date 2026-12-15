@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import API from "../api";
+import AdaptiveImage from "./AdaptiveImage";
 import "../styles/SearchOverlay.css";
 
 function SearchOverlay({ close }) {
@@ -61,7 +62,7 @@ function SearchOverlay({ close }) {
                 onClick={() => openPrompt(item)}
               >
                 {item.mediaType === "image" ? (
-                  <img src={item.mediaUrl} alt={item.Prompt} />
+                  <AdaptiveImage item={item} loading="lazy" decoding="async" alt={item.Prompt} />
                 ) : (
                   <video src={item.mediaUrl} muted preload="metadata" />
                 )}

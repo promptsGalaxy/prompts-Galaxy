@@ -652,9 +652,35 @@ app.get("/api/ads", async (req, res) => {
    CREATE PROMPT
 ========================= */
 
+// Accept only uploaded R2 image URLs; never fetch arbitrary submitted URLs.
+function normalizeImageVariants(body, previous) {
+  const original=body.mediaUrl ?? previous?.mediaUrl;
+  const type=body.mediaType ?? previous?.mediaType;
+  const supplied=Object.hasOwn(body,"imageVariants")?body.imageVariants:previous?.imageVariants;
+  const normalized={source:original};
+  if(type!=="image"||!supplied||supplied.source!==original||typeof original!=="string"){
+    body.imageVariants=null;return;
+  }
+  let base;
+  try {base=new URL(r2Config.publicBaseUrl).origin;} catch {body.imageVariants=null;return;}
+  function valid(value){
+    if(typeof value!=="string"||value.length>1024)return false;
+    try{
+      const u=new URL(value);
+      return u.origin===base&&!u.username&&!u.password&&!u.search&&!u.hash&&/^\/images\/[0-9]{13}-[a-f0-9-]{36}\.[a-z0-9]{2,5}$/.test(u.pathname);
+    }catch{return false;}
+  }
+  if(!valid(original)){body.imageVariants=null;return;}
+  for(const name of ["low","medium","high"]){
+    if(valid(supplied[name]))normalized[name]=supplied[name];
+  }
+  body.imageVariants=Object.keys(normalized).length>1?normalized:null;
+}
+
 app.post("/api/prompts", requireAdmin, async (req, res) => {
   try {
     normalizePromptFields(req.body);
+    normalizeImageVariants(req.body);
     req.body.slug = await generateSlug(req.body.Prompt || "video-prompt");
 
     const prompt = await Prompt.create(req.body);
@@ -684,8 +710,9 @@ app.post("/api/prompts", requireAdmin, async (req, res) => {
 app.put("/api/prompts/:id", requireAdmin, async (req, res) => {
   try {
     normalizePromptFields(req.body);
-    const previous = await Prompt.findById(req.params.id).select("slug");
+    const previous = await Prompt.findById(req.params.id).select("slug mediaUrl mediaType imageVariants").lean();
     if (!previous) return res.status(404).json({ message: "Prompt not found" });
+    normalizeImageVariants(req.body,previous);
     req.body.slug = previous.slug || await generateSlug(req.body.Prompt || "video-prompt", req.params.id);
 
     const updatedPrompt = await Prompt.findByIdAndUpdate(

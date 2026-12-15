@@ -1,12 +1,13 @@
 import { useNavigate } from "react-router-dom";
+import AdaptiveImage from "./AdaptiveImage";
 
 function ImageCard({ item }) {
   const navigate = useNavigate();
 
   return (
     <div className="feed-card" onClick={() => navigate(`/prompt/${item.slug}`)}>
-      <img
-        src={item.mediaUrl}
+      <AdaptiveImage
+        item={item}
         alt={item.title || "Prompt Image"}
         loading="lazy"
         decoding="async"

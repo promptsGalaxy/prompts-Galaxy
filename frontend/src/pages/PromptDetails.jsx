@@ -6,6 +6,7 @@ import { Copy, Share2, Download, X, Check } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import Loader from "../components/Loader";
+import AdaptiveImage from "../components/AdaptiveImage";
 import "../styles/PromptDetails.css";
 import AdCard from "../components/AdCard";
 import { SaveButton } from "./SavedPrompts";
@@ -136,6 +137,7 @@ function PromptDetails() {
   const downloadImage = async () => {
     try {
       const response = await fetch(prompt.mediaUrl);
+      if(!response.ok)throw new Error("Original download failed");
       const blob = await response.blob();
 
       const url = URL.createObjectURL(blob);
@@ -143,7 +145,7 @@ function PromptDetails() {
       const a = document.createElement("a");
       a.href = url;
       a.download =
-        prompt.mediaType === "video" ? "mvr-video.mp4" : "mvr-image.jpg";
+        prompt.mediaType === "video" ? "mvr-video.mp4" : "mvr-image."+({"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif","image/gif":"gif"}[blob.type.split(";")[0]]||"img");
 
       a.click();
 
@@ -270,8 +272,9 @@ function PromptDetails() {
         }}
       >
         {prompt.mediaType === "image" ? (
-          <img
-            src={prompt.mediaUrl}
+          <AdaptiveImage
+            item={prompt}
+            detail
             alt={prompt.Prompt}
             style={{
               width: "100%",

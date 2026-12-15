@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import "../styles/CategoryPrompts.css";
+import AdaptiveImage from "../components/AdaptiveImage";
 
 const API_URL = import.meta.env.VITE_API_URL;
 
@@ -181,8 +182,8 @@ export default function CategoryPrompts() {
                           preload="metadata"
                         />
                       ) : (
-                        <img
-                          src={prompt.mediaUrl}
+                        <AdaptiveImage
+                          item={prompt}
                           alt={
                             prompt.description || `${categoryName} AI prompt`
                           }

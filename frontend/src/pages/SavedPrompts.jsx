@@ -1,6 +1,7 @@
 import {useEffect,useState} from "react";
 import {Link,useLocation,useNavigate} from "react-router-dom";
 import API from "../api";
+import AdaptiveImage from "../components/AdaptiveImage";
 import {useAuth,LogoutButton} from "../auth";
 import {Bookmark, User, Image as ImageIcon, Play, ArrowRight, Trash2} from "lucide-react";
 export function SaveButton({id}){
@@ -46,7 +47,7 @@ export default function SavedPrompts(){
         <div className="mvr-library-grid">{posts.map(p=>(
           <article className="mvr-library-card" key={p._id}>
             <Link className="mvr-library-media" to={"/prompt/"+p.slug} aria-label="Open saved prompt">
-              {p.mediaType==="image"&&p.mediaUrl?<img loading="lazy" decoding="async" src={p.mediaUrl} alt="Saved prompt preview"/>:<div className="mvr-video-placeholder">{p.mediaType==="video"?<Play size={36}/>:<ImageIcon size={36}/>}</div>}
+              {p.mediaType==="image"&&p.mediaUrl?<AdaptiveImage loading="lazy" decoding="async" item={p} alt="Saved prompt preview"/>:<div className="mvr-video-placeholder">{p.mediaType==="video"?<Play size={36}/>:<ImageIcon size={36}/>}</div>}
               <span className="mvr-media-tag">{p.mediaType==="video"?"Video":"Image"}</span>
             </Link>
             <div className="mvr-library-content"><p className="mvr-library-category">{Array.isArray(p.Category)?p.Category.join(" · "):p.Category||"AI Prompt"}</p><h3>{p.description||p.promptItems?.[0]?.title||p.Prompt||"AI Prompt"}</h3>

@@ -10,6 +10,11 @@ const PromptSchema = new mongoose.Schema(
 
     mediaType: String,
     mediaUrl: String,
+    // Original URL remains the canonical media and download URL.
+    imageVariants: {
+      type: new mongoose.Schema({source: String, low: String, medium: String, high: String}, {_id:false}),
+      default: undefined,
+    },
     Prompt: String,
     Prompt2: String,
     prompts: {
