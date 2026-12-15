@@ -1,0 +1,10 @@
+const assert=require("node:assert/strict");
+const {sourceUrl,cloudCandidate}=require("./migrate-cloudinary-to-r2");
+assert.equal(sourceUrl("https://res.cloudinary.com/demo/image/upload/v123/pic.jpg","image","demo"),"https://res.cloudinary.com/demo/image/upload/v123/pic.jpg");
+assert.equal(sourceUrl("https://player.cloudinary.com/embed/?cloud_name=demo&public_id=folder%2Fclip","video","demo"),"https://res.cloudinary.com/demo/video/upload/vc_h264,ac_aac/folder/clip.mp4");
+assert.equal(sourceUrl("https://media.mvrprompts.com/images/pic.jpg","image","demo"),null);
+assert.equal(cloudCandidate("https://evil.example/?url=res.cloudinary.com"),false);
+assert.throws(()=>sourceUrl("https://res.cloudinary.com/other/image/upload/pic.jpg","image","demo"));
+assert.throws(()=>sourceUrl("https://res.cloudinary.com/demo/image/authenticated/pic.jpg","image","demo"));
+assert.throws(()=>sourceUrl("https://player.cloudinary.com/embed/?cloud_name=demo&public_id=..%2Fsecret","video","demo"));
+console.log("Migration URL tests passed");
