@@ -4,7 +4,7 @@
   left: 50%;
   transform: translateX(-50%);
 
-  width: 340px;
+  width: min(410px, 95vw);
   height: 70px;
 
   background: #ffffff;
@@ -87,6 +87,8 @@
 
   .nav-links a,
   .search-btn {
-    width: 60px;
+    width: min(64px, 18vw);
   }
 }
+
+.nav-links { padding: 0; margin: 0; }

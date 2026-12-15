@@ -1,11 +1,13 @@
 import { useState } from "react";
+import { useAuth } from "../auth";
 import { NavLink } from "react-router-dom";
-import { House, Images, Clapperboard, Search } from "lucide-react";
+import { House, Images, Clapperboard, Search, User } from "lucide-react";
 
 import SearchOverlay from "./SearchOverlay";
 import "../styles/Navbar.css";
 
 function Navbar() {
+  const {user} = useAuth();
   const [showSearch, setShowSearch] = useState(false);
 
   return (
@@ -38,6 +40,7 @@ function Navbar() {
               <span>Videos</span>
             </NavLink>
           </li>
+          <li><NavLink to={user?.role==="admin"?"/admin":user?"/saved":"/login"}><User size={22}/><span>{user?.role==="admin"?"Admin":user?"Saved":"Login"}</span></NavLink></li>
         </ul>
       </nav>
 

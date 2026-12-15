@@ -10,13 +10,20 @@ import DataDeletion from "./pages/DataDeletion";
 import Categories from "./pages/Categories";
 import CategoryPrompts from "./pages/CategoryPrompts";
 import "./App.css";
+import {AuthProvider,Login,Protected} from "./auth";
+import SavedPrompts from "./pages/SavedPrompts";
+import AdminPanel from "./pages/AdminPanel";
 
 function App() {
   return (
     <BrowserRouter>
+      <AuthProvider>
       <Navbar />
 
       <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/saved" element={<Protected><SavedPrompts /></Protected>} />
+        <Route path="/admin" element={<Protected admin><AdminPanel /></Protected>} />
         <Route path="/" element={<ImagesPage />} />
         <Route path="/videos" element={<VideosPage />} />
         <Route path="/search" element={<SearchResultsPage />} />
@@ -30,6 +37,7 @@ function App() {
         <Route path="/terms-of-service" element={<TermsOfService />} />
         <Route path="/data-deletion" element={<DataDeletion />} />
       </Routes>
+      </AuthProvider>
     </BrowserRouter>
   );
 }

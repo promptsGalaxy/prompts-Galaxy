@@ -12,6 +12,7 @@ const { S3Client, PutObjectCommand } = require("@aws-sdk/client-s3");
 const { getSignedUrl } = require("@aws-sdk/s3-request-presigner");
 
 const app = express();
+const { installAuth, requireAdmin } = require("./auth");
 
 const { SitemapStream, streamToPromise } = require("sitemap");
 
@@ -23,7 +24,7 @@ connectDB();
 
 app.use(
   cors({
-    allowedHeaders: ["Content-Type", "x-admin-key"],
+    allowedHeaders: ["Content-Type", "Authorization"],
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     origin: [
       "http://localhost:5173",
@@ -35,7 +36,8 @@ app.use(
   }),
 );
 
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
+installAuth(app, Prompt);
 
 /* =========================
    CLOUDFLARE R2 DIRECT UPLOAD
@@ -57,12 +59,8 @@ const r2 = new S3Client({
   } : undefined,
 });
 
-app.post("/api/media/presign", async (req, res) => {
+app.post("/api/media/presign", requireAdmin, async (req, res) => {
   try {
-    const configuredKey = process.env.ADMIN_API_KEY;
-    if (!configuredKey || req.get("x-admin-key") !== configuredKey) {
-      return res.status(401).json({ message: "Unauthorized admin upload" });
-    }
     if (!r2Config.accountId || !r2Config.bucket || !r2Config.publicBaseUrl || !process.env.R2_ACCESS_KEY_ID || !process.env.R2_SECRET_ACCESS_KEY) {
       return res.status(503).json({ message: "Cloudflare R2 is not configured on the backend" });
     }
@@ -554,7 +552,7 @@ app.get("/api/ads", async (req, res) => {
    CREATE PROMPT
 ========================= */
 
-app.post("/api/prompts", async (req, res) => {
+app.post("/api/prompts", requireAdmin, async (req, res) => {
   try {
     normalizePromptFields(req.body);
     req.body.slug = await generateSlug(req.body.Prompt || "video-prompt");
@@ -583,10 +581,12 @@ app.post("/api/prompts", async (req, res) => {
    UPDATE PROMPT
 ========================= */
 
-app.put("/api/prompts/:id", async (req, res) => {
+app.put("/api/prompts/:id", requireAdmin, async (req, res) => {
   try {
     normalizePromptFields(req.body);
-    req.body.slug = await generateSlug(req.body.Prompt || "video-prompt", req.params.id);
+    const previous = await Prompt.findById(req.params.id).select("slug");
+    if (!previous) return res.status(404).json({ message: "Prompt not found" });
+    req.body.slug = previous.slug || await generateSlug(req.body.Prompt || "video-prompt", req.params.id);
 
     const updatedPrompt = await Prompt.findByIdAndUpdate(
       req.params.id,
@@ -615,7 +615,7 @@ app.put("/api/prompts/:id", async (req, res) => {
    DELETE PROMPT
 ========================= */
 
-app.delete("/api/prompts/:id", async (req, res) => {
+app.delete("/api/prompts/:id", requireAdmin, async (req, res) => {
   try {
     const deletedPrompt = await Prompt.findByIdAndDelete(req.params.id);
 
@@ -780,6 +780,12 @@ app.get("/health", (req, res) => {
 /* =========================
    SERVER
 ========================= */
+
+app.use((err, req, res, next) => {
+  console.error("API error:", err.message);
+  if (res.headersSent) return next(err);
+  res.status(err.status === 400 ? 400 : 500).json({message:"Request failed"});
+});
 
 app.listen(process.env.PORT, () => {
   console.log(`Server running on port ${process.env.PORT}`);

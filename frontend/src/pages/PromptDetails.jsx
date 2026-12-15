@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom";
 import Loader from "../components/Loader";
 import "../styles/PromptDetails.css";
 import AdCard from "../components/AdCard";
+import { SaveButton } from "./SavedPrompts";
 
 function getPromptItems(prompt = {}) {
   const parseItems = (values) => {
@@ -325,6 +326,7 @@ function PromptDetails() {
             Download Image
           </button>
         </div>
+        <SaveButton id={prompt._id} />
         <div className="detail-categories">
           <p>{prompt.Category}</p>
         </div>
