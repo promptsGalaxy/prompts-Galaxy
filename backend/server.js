@@ -47,6 +47,9 @@ const r2Config = {
 };
 const r2 = new S3Client({
   region: "auto",
+  // Cloudflare R2 S3 API expects the bucket in the URL path.
+  // Force path-style URLs instead of <bucket>.<account>.r2.cloudflarestorage.com.
+  forcePathStyle: true,
   endpoint: r2Config.accountId ? `https://${r2Config.accountId}.r2.cloudflarestorage.com` : undefined,
   credentials: process.env.R2_ACCESS_KEY_ID && process.env.R2_SECRET_ACCESS_KEY ? {
     accessKeyId: process.env.R2_ACCESS_KEY_ID,
