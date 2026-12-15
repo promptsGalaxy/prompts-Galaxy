@@ -26,7 +26,7 @@ const equal = (a,b) => crypto.timingSafeEqual(Buffer.from(hash(a)),Buffer.from(h
 const adminEmail = () => (process.env.ADMIN_EMAIL || "").trim().toLowerCase();
 const emailOf = value => typeof value === "string" ? value.trim().toLowerCase() : "";
 const validEmail = email => email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-const validPassword = p => typeof p === "string" && p.length >= 12 && p.length <= 128;
+const validPassword = p => typeof p === "string" && p.length >= 8 && p.length <= 128;
 async function passwordHash(password) {
   const salt = crypto.randomBytes(16).toString("hex");
   return salt + ":" + (await scrypt(password,salt,64)).toString("hex");
@@ -92,7 +92,7 @@ async function requestMail(email,purpose,create=false){
 }
 async function completeAction(req,res,purpose){
   const {token,password}=req.body||{};
-  if(!tokenValid(token)||!validPassword(password))return res.status(400).json({message:"Valid link and password of 12–128 characters required"});
+  if(!tokenValid(token)||!validPassword(password))return res.status(400).json({message:"Valid link and password of 8–128 characters required"});
   const match={actionHash:hash(token),actionPurpose:purpose,actionExpires:{$gt:new Date()},email:{$ne:adminEmail()},emailVerified:purpose==="verify"?{$ne:true}:true};
   // Check first to avoid spending password hashing resources on invalid tokens.
   if(!await User.exists(match))return res.status(400).json({message:"This link is invalid or expired. Request a new email."});
