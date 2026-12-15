@@ -40,7 +40,7 @@ function Navbar() {
               <span>Videos</span>
             </NavLink>
           </li>
-          <li><NavLink to={user?.role==="admin"?"/admin":user?"/saved":"/login"}><User size={22}/><span>{user?.role==="admin"?"Admin":user?"Saved":"Login"}</span></NavLink></li>
+          <li><NavLink to={user?.role==="admin"?"/admin":user?"/saved":"/login"}><User size={22}/><span>{user?.role==="admin"?"Admin":user?"Account":"Login"}</span></NavLink></li>
         </ul>
       </nav>
 

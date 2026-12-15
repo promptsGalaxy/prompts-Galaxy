@@ -1,6 +1,7 @@
 import {createContext,useContext,useEffect,useState} from "react";
 import {Navigate,useLocation,useNavigate} from "react-router-dom";
 import API from "./api";
+import { LogOut, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import "./styles/Account.css";
 const Auth=createContext(null);
 export function AuthProvider({children}){
@@ -16,11 +17,24 @@ export function AuthProvider({children}){
     sessionStorage.setItem("mvr-session",data.token);setUser(data.user);return data.user;
   }
   async function signOut(){
-    try{await API.post("/api/auth/logout");}finally{sessionStorage.removeItem("mvr-session");setUser(null);}
+    try { await API.post("/api/auth/logout"); }
+    catch (error) { if (error.response?.status !== 401) throw error; }
+    sessionStorage.removeItem("mvr-session");
+    setUser(null);
   }
   return <Auth.Provider value={{user,loading,signIn,signOut}}>{children}</Auth.Provider>;
 }
 export const useAuth=()=>useContext(Auth);
+export function LogoutButton(){
+  const {signOut}=useAuth(), navigate=useNavigate();
+  const [busy,setBusy]=useState(false),[error,setError]=useState("");
+  async function logout(){
+    setBusy(true);setError("");
+    try{await signOut();navigate("/",{replace:true});}
+    catch{setError("Could not log out. Please check your connection and try again.");setBusy(false);}
+  }
+  return <div className="mvr-logout-wrap"><button className="mvr-logout" type="button" disabled={busy} onClick={logout}><LogOut size={18}/>{busy?"Logging out…":"Log out"}</button>{error&&<p className="mvr-error" role="alert">{error}</p>}</div>;
+}
 export function Protected({admin=false,children}){
   const {user,loading}=useAuth(),location=useLocation();
   if(loading)return <p className="mvr-account">Checking account…</p>;
@@ -30,7 +44,7 @@ export function Protected({admin=false,children}){
 }
 export function Login(){
   const {signIn,user,loading}=useAuth(),navigate=useNavigate(),location=useLocation();
-  const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[register,setRegister]=useState(false),[error,setError]=useState(""),[busy,setBusy]=useState(false);
+  const [email,setEmail]=useState(""),[password,setPassword]=useState(""),[register,setRegister]=useState(false),[error,setError]=useState(""),[busy,setBusy]=useState(false),[showPassword,setShowPassword]=useState(false);
   const requested=location.state?.from;
   const target=typeof requested==="string"&&requested.startsWith("/")&&!requested.startsWith("//")&&!requested.includes("\\")?requested:"/";
   if(loading)return <p className="mvr-account">Checking account…</p>;
@@ -40,5 +54,22 @@ export function Login(){
     try{const account=await signIn(email,password,register);navigate(account.role==="admin"?"/admin":target,{replace:true});}
     catch(e){setError(e.response?.data?.message||"Could not connect. Try again.");}finally{setBusy(false);}
   }
-  return <main className="mvr-account"><form onSubmit={submit}><h1>MVR Prompts</h1><h2>{register?"Create account":"Login"}</h2><p>Browse for free. Sign in to save your favorite prompts.</p><label>Email<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label><label>Password<input type="password" required minLength={12} maxLength={128} autoComplete={register?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)}/></label>{error&&<p role="alert">{error}</p>}<button disabled={busy}>{busy?"Please wait…":register?"Create account":"Login"}</button><button type="button" onClick={()=>{setRegister(!register);setError("");}}>{register?"Already have an account? Login":"New here? Create account"}</button><button type="button" onClick={()=>navigate("/")}>Continue as guest</button></form></main>;
+  return (
+    <main className="mvr-login-shell">
+      <section className="mvr-login-card">
+        <button type="button" className="mvr-back" onClick={()=>navigate("/")}><ArrowLeft size={17}/> Back to explore</button>
+        <div className="mvr-brand">MVR<span> PROMPTS</span></div>
+        <div className="mvr-login-heading"><span className="mvr-eyebrow">YOUR CREATIVE SPACE</span><h1>{register?"Create your account":"Welcome back"}</h1><p>Save your favorite AI prompts and find inspiration whenever you need it.</p></div>
+        <form className="mvr-login-form" onSubmit={submit}>
+          <label>Email address<input type="email" placeholder="you@example.com" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)}/></label>
+          <label>Password<div className="mvr-password-field"><input type={showPassword?"text":"password"} placeholder="At least 12 characters" required minLength={12} maxLength={128} autoComplete={register?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)}/><button type="button" aria-label={showPassword?"Hide password":"Show password"} aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)}>{showPassword?<EyeOff size={20}/>:<Eye size={20}/>}</button></div></label>
+          {error&&<p className="mvr-error" role="alert">{error}</p>}
+          <button className="mvr-primary" disabled={busy}>{busy?"Please wait…":register?"Create account":"Log in"}</button>
+        </form>
+        <p className="mvr-switch">{register?"Already have an account?":"New to MVR Prompts?"} <button type="button" onClick={()=>{setRegister(!register);setError("");}}>{register?"Log in":"Sign up"}</button></p>
+        <div className="mvr-divider"><span>or</span></div>
+        <button className="mvr-guest" type="button" onClick={()=>navigate("/")}>Continue as guest</button>
+      </section>
+    </main>
+  );
 }

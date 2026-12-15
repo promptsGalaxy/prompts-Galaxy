@@ -1,1 +1,74 @@
 .mvr-account{max-width:480px;margin:24px auto 110px;padding:20px;color:#172033;background:#fff;box-sizing:border-box}.mvr-wide{max-width:1100px}.mvr-account form{display:grid;gap:12px}.mvr-account fieldset{border:1px solid #ddd;border-radius:12px;padding:14px;min-width:0}.mvr-account label{display:block;margin:10px 0}.mvr-account input:not([type=checkbox]),.mvr-account select,.mvr-account textarea{display:block;box-sizing:border-box;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin:6px 0;font:inherit}.mvr-account textarea{min-height:100px}.mvr-account button,.mvr-save{padding:10px 14px;margin:5px;border:1px solid #cbd5e1;border-radius:8px;background:#ecfdf5;color:#14532d;cursor:pointer;font:inherit}.mvr-account button:disabled,.mvr-save:disabled{opacity:.5;cursor:not-allowed}.mvr-account [role=alert]{color:#b91c1c}.mvr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.mvr-grid article{padding:12px;border:1px solid #ddd;border-radius:12px;overflow-wrap:anywhere}.mvr-grid img{width:100%;height:180px;object-fit:contain}.mvr-categories{display:flex;flex-wrap:wrap;gap:8px 16px}.mvr-categories label{display:flex;gap:5px;align-items:center}.mvr-account a{color:#166534}.mvr-save{margin-top:15px}.mvr-account button:hover{background:#d1fae5}
+
+/* MVR account and authentication — scoped to account views. */
+.mvr-login-shell,.mvr-profile{
+  --mvr-ink:#16251f;--mvr-muted:#57675f;--mvr-accent:#16794c;--mvr-line:#dce7e0;
+  color:var(--mvr-ink);font-family:inherit;line-height:1.5;
+}
+.mvr-login-shell{display:flex;justify-content:center;align-items:flex-start;min-height:calc(100dvh - 90px);padding:clamp(20px,5vw,64px) 16px 120px;background:radial-gradient(ellipse at 50% 0%,#e0f5e7,transparent 65%),#f6f9f7}
+.mvr-login-card{width:100%;max-width:460px;background:#fff;border:1px solid var(--mvr-line);border-radius:24px;padding:clamp(22px,5vw,38px);box-shadow:0 20px 60px rgba(24,70,44,.09)}
+.mvr-back{display:inline-flex;align-items:center;gap:7px;border:0;background:none;color:var(--mvr-muted);font:inherit;font-size:13px;cursor:pointer;margin-bottom:22px}
+.mvr-brand{font-size:20px;font-weight:900;letter-spacing:-.8px;color:#13251a;margin-bottom:22px}
+.mvr-brand span{color:var(--mvr-accent)}
+.mvr-eyebrow{display:block;color:var(--mvr-accent,#16794c);font-size:11px;letter-spacing:.12em;font-weight:800;text-transform:uppercase}
+.mvr-login-heading h1,.mvr-profile-heading h1{font-size:clamp(27px,5vw,38px);line-height:1.16;letter-spacing:-.045em;margin:8px 0 10px}
+.mvr-login-heading p,.mvr-profile-heading p,.mvr-library-heading p,.mvr-profile-identity p{color:var(--mvr-muted);font-size:14px;line-height:1.6}
+.mvr-login-form{display:grid;gap:17px;margin:26px 0 18px}
+.mvr-login-form label{display:block;font-size:13px;font-weight:650}
+.mvr-login-form input{display:block;width:100%;height:49px;border:1px solid #d4e1d9;background:#fafcfb;border-radius:11px;padding:0 13px;margin-top:7px;font:inherit;font-size:15px;color:var(--mvr-ink);min-width:0}
+.mvr-login-form input:focus{outline:2px solid #90cbaa;outline-offset:1px;border-color:var(--mvr-accent)}
+.mvr-password-field{position:relative}
+.mvr-password-field input{padding-right:50px}
+.mvr-password-field button{position:absolute;right:5px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:transparent;color:#586c61;cursor:pointer;display:grid;place-items:center}
+.mvr-primary{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;border:1px solid #146d44;border-radius:11px;background:#16794c;color:#fff;font:inherit;font-weight:700;text-decoration:none;cursor:pointer;padding:11px 20px}
+.mvr-primary:hover{background:#11623c}
+.mvr-primary:disabled{opacity:.6;cursor:wait}
+.mvr-switch{text-align:center;color:var(--mvr-muted);font-size:13px;line-height:1.8}
+.mvr-switch button,.mvr-retry{color:#146d44;background:none;border:0;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.mvr-divider{display:flex;align-items:center;gap:14px;color:#63756a;font-size:12px;margin:20px 0}
+.mvr-divider::before,.mvr-divider::after{content:"";flex:1;height:1px;background:var(--mvr-line)}
+.mvr-guest{width:100%;min-height:44px;border-radius:11px;border:1px solid var(--mvr-line);background:#fff;color:#263b2e;font:inherit;font-size:14px;font-weight:650;cursor:pointer}
+.mvr-guest:hover{background:#f2f8f4}
+.mvr-profile{max-width:1120px;margin:0 auto;padding:clamp(24px,5vw,54px) clamp(16px,4vw,32px) 120px}
+.mvr-profile-heading{margin-bottom:24px}
+.mvr-profile-card{display:flex;align-items:center;gap:16px;padding:clamp(17px,4vw,26px);border:1px solid var(--mvr-line);background:linear-gradient(115deg,#effaf2,#fff 75%);border-radius:20px;box-shadow:0 6px 22px rgba(21,65,43,.045)}
+.mvr-avatar{width:62px;height:62px;flex:0 0 62px;display:grid;place-items:center;border-radius:18px;background:#d9f0e1;color:#166c45}
+.mvr-profile-identity{flex:1;min-width:0}
+.mvr-profile-identity h2{font-size:clamp(15px,3vw,20px);line-height:1.4;overflow-wrap:anywhere;margin:3px 0}
+.mvr-logout-wrap{flex-shrink:0}
+.mvr-logout-wrap .mvr-logout{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;background:#fff5f5;color:#b42332;border:1px solid #f0c8ce;border-radius:10px;padding:10px 17px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;margin:0;white-space:nowrap}
+.mvr-logout-wrap .mvr-logout:hover{background:#ffe6e8}
+.mvr-logout:disabled{opacity:.6;cursor:wait}
+.mvr-error{font-size:13px;color:#9f2633;background:#fff1f2;border:1px solid #ffd6db;border-radius:10px;padding:11px 13px;overflow-wrap:anywhere}
+.mvr-logout-wrap .mvr-error{max-width:240px;margin-top:8px}
+.mvr-library{margin-top:36px}
+.mvr-library-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.mvr-library-heading h2{display:flex;align-items:center;gap:9px;font-size:clamp(20px,4vw,26px);letter-spacing:-.025em}
+.mvr-library-heading h2 svg{color:var(--mvr-accent)}
+.mvr-count{white-space:nowrap;font-size:12px;font-weight:700;background:#e9f6ed;color:#176440;border-radius:999px;padding:7px 12px}
+.mvr-empty{padding:40px 20px;text-align:center;border:1px dashed #c9dbce;border-radius:20px;display:flex;flex-direction:column;align-items:center;gap:12px;background:#f9fcfa;color:var(--mvr-muted)}
+.mvr-empty h3{color:var(--mvr-ink);font-size:20px}
+.mvr-empty p{font-size:14px;max-width:330px}
+.mvr-empty-icon{display:grid;place-items:center;border-radius:18px;width:64px;height:64px;color:var(--mvr-accent);background:#e2f3e8}
+.mvr-library-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:18px;margin-top:18px}
+.mvr-library-card{border:1px solid var(--mvr-line);border-radius:17px;overflow:hidden;display:flex;flex-direction:column;background:#fff;min-width:0;box-shadow:0 5px 18px rgba(23,56,36,.045)}
+.mvr-library-media{position:relative;display:block;aspect-ratio:4/3;background:#eaf2ed;overflow:hidden}
+.mvr-library-media img{width:100%;height:100%;display:block;object-fit:cover}
+.mvr-video-placeholder{display:grid;place-items:center;width:100%;height:100%;color:#186e49;background:linear-gradient(135deg,#d8eee1,#f4faf6)}
+.mvr-media-tag{position:absolute;bottom:10px;left:10px;padding:4px 9px;background:rgba(12,25,18,.8);color:white;border-radius:999px;font-size:11px;font-weight:600}
+.mvr-library-content{padding:15px;display:flex;flex-direction:column;gap:8px;flex:1}
+.mvr-library-category{font-size:11px;color:#16794c;font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.mvr-library-content h3{font-size:15px;font-weight:650;line-height:1.5;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.mvr-library-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-top:auto;padding-top:12px;border-top:1px solid #edf2ee}
+.mvr-library-actions a,.mvr-library-actions button{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12px;font-weight:650;min-height:34px;text-decoration:none}
+.mvr-library-actions a{color:#16794c}
+.mvr-library-actions button{border:0;background:none;color:#a32e38;cursor:pointer}
+.mvr-library-actions button:disabled{opacity:.55;cursor:wait}
+.mvr-save{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border:1px solid #b7dac4;background:#f0faf3;color:#176640;font-weight:700;margin:16px 0}
+.mvr-save.is-saved{background:#176640;color:#fff;border-color:#176640}
+.mvr-loading-spinner{width:25px;height:25px;border:3px solid #dceae0;border-top-color:#16794c;border-radius:50%;animation:mvr-spin .8s linear infinite}
+@keyframes mvr-spin{to{transform:rotate(360deg)}}
+.mvr-login-shell button:focus-visible,.mvr-profile button:focus-visible,.mvr-profile a:focus-visible,.mvr-save:focus-visible,.mvr-logout:focus-visible{outline:3px solid #78ba94;outline-offset:3px}
+@media(max-width:560px){.mvr-profile-card{flex-wrap:wrap;gap:12px}.mvr-avatar{width:48px;height:48px;flex-basis:48px;border-radius:14px}.mvr-profile-card .mvr-logout-wrap{width:100%}.mvr-profile-card .mvr-logout{width:100%}.mvr-logout-wrap .mvr-error{max-width:none}.mvr-library-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mvr-library-content{padding:11px}.mvr-library-actions{gap:4px;align-items:flex-start}.mvr-library-actions a,.mvr-library-actions button{font-size:11px}.mvr-library-content h3{font-size:13px}.mvr-library-heading p{font-size:12px}}
+@media(max-width:340px){.mvr-library-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.mvr-loading-spinner{animation:none}}
