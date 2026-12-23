@@ -4,7 +4,7 @@ const {createApp}=require("../app");
 const {User,Session}=require("../models/account");
 const RateWindow=require("../models/RateWindow");
 const EmailSettings=require("../models/EmailSettings");
-const {hash,verify}=require("../services/credentials");
+const {hash,verify,passwordHash}=require("../services/credentials");
 
 // Small in-memory stand-in for the exact Mongo filters/updates used in signup.
 // Tests exercise actual routes, code generation, hashing and session issuance.
@@ -28,7 +28,7 @@ function matches(doc,filter){
 }
 const clone=value=>structuredClone(value);
 function setup(t){
-  const values={ADMIN_EMAIL:"admin@example.test",BREVO_API_KEY:"fake-test-key",BREVO_SENDER_EMAIL:"sender@example.test",PUBLIC_SITE_URL:"https://example.test"};
+  const values={ADMIN_EMAIL:"admin@example.test",ADMIN_PASSWORD:"TestAdminPassword123",BREVO_API_KEY:"fake-test-key",BREVO_SENDER_EMAIL:"sender@example.test",PUBLIC_SITE_URL:"https://example.test"};
   const old=Object.fromEntries(Object.keys(values).map(k=>[k,process.env[k]]));Object.assign(process.env,values);
   t.after(()=>{for(const [k,v] of Object.entries(old)){if(v===undefined)delete process.env[k];else process.env[k]=v;}});
   const records=new Map(),sessions=[],delivery=[];
@@ -104,6 +104,7 @@ test("registration OTP binds the chosen password, limits wrong guesses, expires,
   record.lastMailAt=new Date(Date.now()-61000);
   assert.equal((await send("resend-verification",{challenge})).status,200);
   const last=latestCode();
+  const issuedAfter=Date.now();
   const responses=await Promise.all([send("verify-registration",{challenge,otp:last,password:"AttackerPassword"}),send("verify-registration",{challenge,otp:last})]);
   assert.deepEqual(responses.map(r=>r.status).sort(),[200,400]);
   const result=await responses.find(r=>r.status===200).json();
@@ -111,6 +112,8 @@ test("registration OTP binds the chosen password, limits wrong guesses, expires,
   assert.equal(record.emailVerified,true);assert.ok(await verify(password,record.passwordHash));assert.ok(!await verify("AttackerPassword",record.passwordHash));
   assert.equal(record.signupPasswordHash,undefined);assert.equal(record.signupOtpHash,undefined);assert.equal(record.signupChallengeHash,undefined);
   assert.equal(sessions.length,1);assert.equal(sessions[0].tokenHash,hash(result.token));
+  assert.ok(sessions[0].expiresAt.getTime()>=issuedAfter+30*86400000);
+  assert.ok(sessions[0].expiresAt.getTime()<=Date.now()+30*86400000);
   assert.equal((await realFetch(base+"/api/auth/me",{headers:{Authorization:"Bearer "+result.token}})).status,200);
   assert.equal((await send("verify-registration",{challenge,otp:last})).status,400);
   assert.equal((await send("register",{password:"OtherPassword123"})).status,200);
@@ -119,4 +122,29 @@ test("registration OTP binds the chosen password, limits wrong guesses, expires,
   assert.equal((await send("register",{email:"admin@example.test",password})).status,200);
   assert.equal(records.has("admin@example.test"),false);
   assert.equal(delivery.length,3);
+});
+
+test("registered user and admin login both issue 30-day sessions and reject expired tokens",async t=>{
+  const {records,sessions,realFetch}=setup(t);
+  const email="member@example.test",password="TestMemberPassword123";
+  records.set(email,{_id:email,email,emailVerified:true,sessionVersion:0,passwordHash:await passwordHash(password)});
+  const server=createApp().listen(0,"127.0.0.1");await new Promise(resolve=>server.once("listening",resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));
+  const base="http://127.0.0.1:"+server.address().port;
+  const duration=30*86400000;
+  for(const account of [{email,password,role:"user"},{email:"admin@example.test",password:"TestAdminPassword123",role:"admin"}]){
+    const start=Date.now();
+    const response=await realFetch(base+"/api/auth/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:account.email,password:account.password})});
+    assert.equal(response.status,200);
+    const data=await response.json(),session=sessions.at(-1);
+    assert.equal(data.user.role,account.role);
+    assert.equal(session.role,account.role);
+    assert.equal(session.tokenHash,hash(data.token));
+    assert.ok(session.expiresAt.getTime()>=start+duration);
+    assert.ok(session.expiresAt.getTime()<=Date.now()+duration);
+    const me=()=>realFetch(base+"/api/auth/me",{headers:{Authorization:"Bearer "+data.token}});
+    assert.equal((await me()).status,200);
+    // Revoked/expired sessions still require a new login.
+    session.expiresAt=new Date(Date.now()-1000);
+    assert.equal((await me()).status,401);
+  }
 });

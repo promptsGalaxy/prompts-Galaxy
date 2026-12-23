@@ -2,9 +2,10 @@ const crypto=require("node:crypto");
 const {User,Session,signupFields}=require("../models/account");
 const {hash,adminEmail,passwordHash,validPassword,adminCredentialVersion}=require("./credentials");
 const {sendAccountMail}=require("../mailer");
+const SESSION_TTL_MS=30*24*60*60*1000;
 async function issue(user,role,res) {
   const token=crypto.randomBytes(32).toString("hex");
-  await Session.create({tokenHash:hash(token),user:user._id,role,version:user.sessionVersion||0,credentialVersion:role==="admin"?adminCredentialVersion():undefined,expiresAt:new Date(Date.now()+(role==="admin"?8*3600000:7*86400000))});
+  await Session.create({tokenHash:hash(token),user:user._id,role,version:user.sessionVersion||0,credentialVersion:role==="admin"?adminCredentialVersion():undefined,expiresAt:new Date(Date.now()+SESSION_TTL_MS)});
   res.set("Cache-Control","no-store").json({token,user:{email:user.email,role}});
 }
 // Email requests share the existing IP limiter and a persistent per-account cooldown.
