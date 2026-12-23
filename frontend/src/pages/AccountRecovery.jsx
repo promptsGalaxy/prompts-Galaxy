@@ -2,6 +2,7 @@ import {useState} from "react";
 import {Link,useLocation} from "react-router-dom";
 import {Mail,KeyRound,CheckCircle2,ArrowLeft,Eye,EyeOff} from "lucide-react";
 import API from "../api";
+import {clearSessionToken} from "../session";
 const options={
   forgot:{title:"Forgot your password?",description:"Enter your email and we will send you a secure password reset link.",action:"Send reset link",path:"forgot-password",complete:false},
   verify:{title:"Activate your account",description:"Confirm your email by choosing a secure password.",action:"Verify & set password",path:"verify-email",complete:true},
@@ -22,7 +23,7 @@ export default function AccountRecovery({mode}){
       const {data}=await API.post("/api/auth/"+config.path,config.complete?{token,password}:{email});
       setSuccess(data.message);setPassword("");setConfirm("");
       if(config.complete){
-        sessionStorage.removeItem("mvr-session");
+        clearSessionToken();
         window.history.replaceState(window.history.state,"",location.pathname);
       }
     }catch(e){setError(e.response?.data?.message||"Could not connect. Please try again.");}

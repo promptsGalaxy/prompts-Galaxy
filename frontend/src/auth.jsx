@@ -1,34 +1,58 @@
 import {createContext,useContext,useEffect,useState} from "react";
 import {Navigate,useLocation,useNavigate,Link} from "react-router-dom";
 import API from "./api";
+import {SESSION_KEY,SESSION_EXPIRED,getSessionToken,saveSessionToken,clearSessionToken} from "./session";
 import { LogOut, Eye, EyeOff, ArrowLeft, Mail } from "lucide-react";
 import "./styles/Account.css";
 const Auth=createContext(null);
 export function AuthProvider({children}){
   const [user,setUser]=useState(null),[loading,setLoading]=useState(true);
+  const [sessionError,setSessionError]=useState(false),[attempt,setAttempt]=useState(0);
   useEffect(()=>{
-    let active=true;
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset request state when the resource changes.
-    if(!sessionStorage.getItem("mvr-session")){setLoading(false);return;}
-    API.get("/api/auth/me").then(r=>{if(active)setUser(r.data);}).catch(e=>{if(active&&e.response?.status===401)sessionStorage.removeItem("mvr-session");}).finally(()=>{if(active)setLoading(false);});
-    return ()=>{active=false;};
-  },[]);
-  useEffect(()=>{const expire=()=>setUser(null);window.addEventListener("mvr-session-expired",expire);return()=>window.removeEventListener("mvr-session-expired",expire);},[]);
+    let active=true,request=0;
+    async function restore(){
+      const current=++request,token=getSessionToken();
+      const isCurrent=()=>active&&current===request&&getSessionToken()===token;
+      setSessionError(false);setUser(null);
+      if(!token){setLoading(false);return;}
+      setLoading(true);
+      try{
+        const {data}=await API.get("/api/auth/me");
+        if(isCurrent())setUser(data);
+      }catch(error){
+        if(isCurrent()){
+          if(error.response?.status===401)clearSessionToken(token);
+          else setSessionError(true);
+        }
+      }finally{if(isCurrent())setLoading(false);}
+    }
+    function expire(){++request;setUser(null);setSessionError(false);setLoading(false);}
+    function storageChanged(event){
+      if(event.storageArea===window.localStorage&&(event.key===SESSION_KEY||event.key===null))restore();
+    }
+    window.addEventListener(SESSION_EXPIRED,expire);
+    window.addEventListener("storage",storageChanged);
+    // Restore the persisted token on mount or when the user retries a connection.
+    restore();
+    return ()=>{active=false;window.removeEventListener(SESSION_EXPIRED,expire);window.removeEventListener("storage",storageChanged);};
+  },[attempt]);
+  function retrySession(){setLoading(true);setAttempt(value=>value+1);}
+
   async function signIn(email,password){
     const {data}=await API.post("/api/auth/login",{email,password});
-    sessionStorage.setItem("mvr-session",data.token);setUser(data.user);return data.user;
+    saveSessionToken(data.token);setUser(data.user);setSessionError(false);setLoading(false);return data.user;
   }
   async function completeSignup(email,challenge,otp){
     const {data}=await API.post("/api/auth/verify-registration",{email,challenge,otp});
-    sessionStorage.setItem("mvr-session",data.token);setUser(data.user);return data.user;
+    saveSessionToken(data.token);setUser(data.user);setSessionError(false);setLoading(false);return data.user;
   }
   async function signOut(){
+    const token=getSessionToken();
     try { await API.post("/api/auth/logout"); }
     catch (error) { if (error.response?.status !== 401) throw error; }
-    sessionStorage.removeItem("mvr-session");
-    setUser(null);
+    clearSessionToken(token);
   }
-  return <Auth.Provider value={{user,loading,signIn,completeSignup,signOut}}>{children}</Auth.Provider>;
+  return <Auth.Provider value={{user,loading,sessionError,retrySession,signIn,completeSignup,signOut}}>{children}</Auth.Provider>;
 }
 // eslint-disable-next-line react-refresh/only-export-components -- The auth hook shares this provider context.
 export const useAuth=()=>useContext(Auth);
@@ -42,15 +66,19 @@ export function LogoutButton(){
   }
   return <div className="mvr-logout-wrap"><button className="mvr-logout" type="button" disabled={busy} onClick={logout}><LogOut size={18}/>{busy?"Logging out…":"Log out"}</button>{error&&<p className="mvr-error" role="alert">{error}</p>}</div>;
 }
+function SessionRetry({onRetry}){
+  return <main className="mvr-login-shell"><section className="mvr-login-card"><div className="mvr-login-heading"><h1>Reconnecting to your account</h1><p>We couldn't check your saved session. Your login has been kept. Please try again.</p></div><button className="mvr-primary" type="button" onClick={onRetry}>Try again</button><Link className="mvr-recovery-link mvr-centered" to="/">Continue browsing</Link></section></main>;
+}
 export function Protected({admin=false,children}){
-  const {user,loading}=useAuth(),location=useLocation();
+  const {user,loading,sessionError,retrySession}=useAuth(),location=useLocation();
   if(loading)return <p className="mvr-account">Checking account…</p>;
+  if(sessionError)return <SessionRetry onRetry={retrySession}/>;
   if(!user)return <Navigate to="/login" state={{from:location.pathname+location.search}} replace/>;
   if(admin&&user.role!=="admin")return <Navigate to="/" replace/>;
   return children;
 }
 export function Login(){
-  const {signIn,completeSignup,user,loading}=useAuth(),navigate=useNavigate(),location=useLocation();
+  const {signIn,completeSignup,user,loading,sessionError,retrySession}=useAuth(),navigate=useNavigate(),location=useLocation();
   const [email,setEmail]=useState(typeof location.state?.email==="string"?location.state.email:""),[password,setPassword]=useState(""),[register,setRegister]=useState(location.state?.signup===true);
   const [error,setError]=useState(""),[busy,setBusy]=useState(false),[showPassword,setShowPassword]=useState(false),[notice,setNotice]=useState(""),[unverified,setUnverified]=useState(false);
   const [challenge,setChallenge]=useState(""),[otp,setOtp]=useState(""),[deadline,setDeadline]=useState(0),[clock,setClock]=useState(()=>Date.now());
@@ -68,6 +96,7 @@ export function Login(){
     setError("");setNotice("");setUnverified(false);setDeadline(0);
   }
   if(loading)return <p className="mvr-account">Checking account…</p>;
+  if(sessionError)return <SessionRetry onRetry={retrySession}/>;
   if(user&&!busy)return <Navigate to={user.role==="admin"?"/admin":target} replace/>;
   async function submit(e){
     e.preventDefault();setBusy(true);setError("");setNotice("");setUnverified(false);
