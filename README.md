@@ -1,0 +1,61 @@
+# MVR Prompts
+
+An AI image and video prompt library with public browsing, keyword/category search, saved prompts, email-based accounts, and an admin publishing workflow. Media originals and optional display variants are stored in Cloudflare R2.
+
+## Project structure
+
+```
+backend/
+  server.js             Database startup and graceful shutdown
+  app.js                Express middleware and route registration
+  routes/               Accounts, prompts, uploads, ads, engagement, sitemap
+  controllers/          Admin prompt writes
+  services/             Queries, credentials, email actions, media configuration
+  middleware/           Authentication and persistent rate limits
+  models/               Accounts, sessions, rate-limit windows
+  utils/                Request validation and error handling
+  tests/                HTTP and validation tests
+  scripts/              Read-only orphan-media inventory
+frontend/
+  src/pages/            Lazy-loaded page routes
+  src/components/       Cards, status views, searches, saved button
+  src/hooks/            Shared paginated feeds and ad fetching
+  src/utils/            Form normalization, prompt content and media upload
+  src/styles/           Page and shared styles
+cloudflare/             Signed Worker upload endpoint
+.github/workflows/      Automated checks
+```
+
+## Development
+
+Use Node 24 LTS (minimum Node 22.12).
+
+1. Copy `backend/.env.example` to `backend/.env` privately and configure **a development MongoDB**, admin credentials and optional R2/Brevo/Worker settings.
+2. From `backend`, run `npm ci`, `npm test`, then `npm start`.
+3. From `frontend`, run `npm ci` and set `VITE_API_URL=http://localhost:5000` in a private `.env.local`. Run `npm run dev`.
+4. Run `npm run lint` and `npm run build` in the frontend before deployment.
+
+Secrets must remain server-side; frontend variables beginning with `VITE_` are public.
+
+## API changes
+
+- `GET /api/feed?mediaType=image&limit=24&before=<cursor>`: returns `{prompts,nextCursor}`, ordered by descending ObjectId. Request subsequent pages until the cursor is null. The legacy `/api/prompts` array endpoint remains, capped at 50 instead of returning up to 400 random full records.
+- `GET /api/search/page?q=keyword&limit=24&before=<cursor>`: matches literal text in all stored prompt formats, descriptions and categories; the legacy `/api/search` array endpoint remains.
+- Category URLs use the normalized category slug, including multi-word categories; counts are cached for 60 seconds and invalidated on admin writes.
+- Trending sorts by all-time views rather than random sampling. It is not a recent-period trending chart.
+- View/click endpoints return `{success,counted}`; a shared IP and item are counted at most once per fixed five-minute window, best-effort. The scheme is not fraud-proof and may undercount shared networks. Raw IP addresses are not stored; configure a random `RATE_LIMIT_SECRET` for keyed hashing. MongoDB TTL removes expired counters asynchronously.
+- `GET /api/saved/:id` checks a single saved prompt without loading the entire collection.
+- `GET /health` returns 503 until MongoDB is connected. Admin sessions issued before this release need fresh login. Configure `ADMIN_SESSION_SECRET` or the existing Worker secret to invalidate sessions on password rotation; otherwise increment `ADMIN_SESSION_VERSION` manually.
+
+Search still uses bounded case-insensitive substring matching, so very large catalogs may need a dedicated search index/service. Production database indexes will be built by Mongoose; check load and disk use on staging first.
+
+## Deployment checklist
+
+- Back up MongoDB and verify a staging environment. Set `TRUST_PROXY_HOPS` to the verified proxy hop count (default 0); incorrect configuration can incorrectly group users or allow forwarded-address spoofing.
+- Deploy backend **before** frontend (new paginated endpoints and saved-state check). Check health, public feed, category search, account verification/reset, admin login and a real test media upload. Restarting the old frontend remains possible but legacy feed responses are bounded.
+- Deploy frontend and verify mobile/desktop navigation, media, copy/share, saved prompts, ads and error states. Roll back by deploying prior commits; no destructive schema migration is included.
+- Register backend `/sitemap.xml` with the public domain's sitemap routing or search console. Vercel SPA remains client-rendered: crawler-independent social sharing metadata and true page HTTP status codes require an SSR/prerender or server route implementation. Do not point robots.txt to an unverified API URL.
+- `npm run media:report-orphans` in backend generates a **read-only** inventory of R2 objects older than seven days not referenced by current prompt/ad/click records. This is not a deletion list; external links, backups, old records and unfinished edits may still reference those objects.
+- Existing migration and Worker instructions: [AUTH-SETUP.md](AUTH-SETUP.md), [IMAGE-DELIVERY.md](IMAGE-DELIVERY.md), [MEDIA-MIGRATION.md](MEDIA-MIGRATION.md), [WORKER-UPLOAD.md](WORKER-UPLOAD.md).
+
+No live cloud credentials or services are required to run the included unit/HTTP tests. Live upload, email delivery, Mongo queries/indexes and deployment need staging validation. Telegram notifications now use the native HTTPS API with a bounded timeout; existing BOT_TOKEN and default channel are preserved. No repository-wide license has been chosen; the owner should select one if public reuse is intended.

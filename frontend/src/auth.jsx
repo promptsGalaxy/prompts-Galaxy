@@ -8,10 +8,12 @@ export function AuthProvider({children}){
   const [user,setUser]=useState(null),[loading,setLoading]=useState(true);
   useEffect(()=>{
     let active=true;
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset request state when the resource changes.
     if(!sessionStorage.getItem("mvr-session")){setLoading(false);return;}
     API.get("/api/auth/me").then(r=>{if(active)setUser(r.data);}).catch(e=>{if(active&&e.response?.status===401)sessionStorage.removeItem("mvr-session");}).finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
   },[]);
+  useEffect(()=>{const expire=()=>setUser(null);window.addEventListener("mvr-session-expired",expire);return()=>window.removeEventListener("mvr-session-expired",expire);},[]);
   async function signIn(email,password){
     const {data}=await API.post("/api/auth/login",{email,password});
     sessionStorage.setItem("mvr-session",data.token);setUser(data.user);return data.user;
@@ -24,6 +26,7 @@ export function AuthProvider({children}){
   }
   return <Auth.Provider value={{user,loading,signIn,signOut}}>{children}</Auth.Provider>;
 }
+// eslint-disable-next-line react-refresh/only-export-components -- The auth hook shares this provider context.
 export const useAuth=()=>useContext(Auth);
 export function LogoutButton(){
   const {signOut}=useAuth(), navigate=useNavigate();

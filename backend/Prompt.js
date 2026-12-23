@@ -50,4 +50,9 @@ const PromptSchema = new mongoose.Schema(
   },
 );
 
+PromptSchema.index({ mediaType: 1, _id: -1 });
+PromptSchema.index({ Category: 1, _id: -1 });
+PromptSchema.index({ views: -1, _id: -1 });
+PromptSchema.index({ createdAt: -1, _id: -1 });
+
 module.exports = mongoose.model("Prompt", PromptSchema);

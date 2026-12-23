@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
 import "../styles/Categories.css";
 
-const API_URL = import.meta.env.VITE_API_URL;
+import API from "../api";
 
 /* =========================================================
    NORMALIZE SLUG
@@ -154,35 +154,16 @@ export default function Categories() {
      FETCH CATEGORIES
   ========================================================= */
 
-  useEffect(() => {
-    fetchCategories();
-  }, []);
-
-  const fetchCategories = async () => {
-    try {
-      setLoading(true);
-
-      setError("");
-
-      const response = await fetch(`${API_URL}/api/categories`);
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      console.log("Categories API Response:", data);
-
-      setCategories(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error("Categories Error:", err);
-
-      setError("Unable to load categories.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [revision,setRevision]=useState(0);
+  const fetchCategories=()=>{setLoading(true);setError("");setRevision(v=>v+1);};
+  useEffect(()=>{
+    const controller=new AbortController();
+    API.get("/api/categories",{signal:controller.signal})
+      .then(({data})=>{if(!controller.signal.aborted)setCategories(Array.isArray(data)?data:[]);})
+      .catch(()=>{if(!controller.signal.aborted)setError("Unable to load categories.");})
+      .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+    return()=>controller.abort();
+  },[revision]);
 
   /* =========================================================
      SEARCH
@@ -384,6 +365,7 @@ export default function Categories() {
                           {/* TITLE */}
 
                           <h3>{category.name}</h3>
+                          <p className="category-description">{description}</p>
 
                           {/* EXPLORE */}
 

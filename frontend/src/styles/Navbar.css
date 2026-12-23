@@ -59,14 +59,14 @@
 
 .nav-links a:hover,
 .search-btn:hover {
-  color: #29fd53;
+  color: #15803d;
   transform: translateY(-3px);
 }
 
 /* Active Route */
 
 .nav-links a.active {
-  color: #29fd53;
+  color: #15803d;
 }
 
 .nav-links a.active svg {
@@ -92,3 +92,5 @@
 }
 
 .nav-links { padding: 0; margin: 0; }
+
+.navbar { bottom: calc(15px + env(safe-area-inset-bottom)); }

@@ -1,21 +1,9 @@
 import {useEffect,useState} from "react";
-import {Link,useLocation,useNavigate} from "react-router-dom";
+import {Link} from "react-router-dom";
 import API from "../api";
 import AdaptiveImage from "../components/AdaptiveImage";
 import {useAuth,LogoutButton} from "../auth";
 import {Bookmark, User, Image as ImageIcon, Play, ArrowRight, Trash2} from "lucide-react";
-export function SaveButton({id}){
-  const {user,loading}=useAuth(),location=useLocation(),navigate=useNavigate();
-  const [saved,setSaved]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState("");
-  useEffect(()=>{let active=true;setSaved(false);if(user&&id)API.get("/api/saved").then(r=>{if(active)setSaved(r.data.some(p=>p._id===id));}).catch(()=>{});return()=>{active=false;};},[user,id]);
-  async function toggle(){
-    if(!user){navigate("/login",{state:{from:location.pathname+location.search}});return;}
-    setBusy(true);setError("");
-    try{if(saved)await API.delete("/api/saved/"+id);else await API.put("/api/saved/"+id);setSaved(!saved);}
-    catch(e){if(e.response?.status===401){sessionStorage.removeItem("mvr-session");window.location.assign("/login");}else setError("Could not save prompt.");}finally{setBusy(false);}
-  }
-  return <span><button className={"mvr-save"+(saved?" is-saved":"")} aria-pressed={saved} type="button" disabled={loading||busy} onClick={toggle}><Bookmark size={18} fill={saved?"currentColor":"none"}/>{saved?"Saved":"Save Prompt"}</button>{error&&<small role="alert">{error}</small>}</span>;
-}
 export default function SavedPrompts(){
   const {user}=useAuth();
   const [posts,setPosts]=useState([]),[loading,setLoading]=useState(true),[error,setError]=useState(""),[removing,setRemoving]=useState(null),[revision,setRevision]=useState(0);

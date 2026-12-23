@@ -1,0 +1,2 @@
+
+body { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
