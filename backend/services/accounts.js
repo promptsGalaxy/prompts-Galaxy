@@ -10,7 +10,7 @@ async function issue(user,role,res) {
 // Email requests share the existing IP limiter and a persistent per-account cooldown.
 const mailReply="If this email is eligible, you will receive a link. Check your inbox and spam folder.";
 const tokenValid=t=>typeof t==="string"&&/^[a-f0-9]{64}$/.test(t);
-async function requestMail(email,purpose,create=false){
+async function requestMail(email,purpose,create=false,mailConfig){
   if(email===adminEmail())return;
   if(create){
     try{await User.updateOne({email},{$setOnInsert:{email}},{upsert:true,setDefaultsOnInsert:true});}
@@ -23,7 +23,7 @@ async function requestMail(email,purpose,create=false){
   const user=await User.findOneAndUpdate(filter,{$set:{actionHash,actionPurpose:purpose,
     actionExpires:new Date(now.getTime()+(purpose==="verify"?86400000:1800000)),lastMailAt:now}},{new:true});
   if(!user)return;
-  try{await sendAccountMail(email,token,purpose);}
+  try{await sendAccountMail(email,token,purpose,mailConfig);}
   catch(e){
     // Invalidate only this failed send, not a newer request.
     await User.updateOne({_id:user._id,actionHash},{$unset:{actionHash:1,actionPurpose:1,actionExpires:1}});

@@ -1,6 +1,6 @@
 import {useState} from "react";
 import {Link} from "react-router-dom";
-import {LayoutDashboard,Images,PlusCircle,Users,Megaphone,ShieldCheck,ExternalLink} from "lucide-react";
+import {LayoutDashboard,Images,PlusCircle,Users,Megaphone,ShieldCheck,ExternalLink,Mail} from "lucide-react";
 import {useAuth,LogoutButton} from "../auth";
 import {Feedback} from "../components/admin/AdminShared";
 import AdminOverview from "../components/admin/AdminOverview";
@@ -8,9 +8,10 @@ import AdminUsers from "../components/admin/AdminUsers";
 import AdminPrompts from "../components/admin/AdminPrompts";
 import PromptEditor from "../components/admin/PromptEditor";
 import AdminAds from "../components/admin/AdminAds";
+import AdminEmailSettings from "../components/admin/AdminEmailSettings";
 import "../styles/Admin.css";
 
-const navigation=[["overview","Overview",LayoutDashboard],["prompts","Prompt library",Images],["create","Create prompt",PlusCircle],["users","Registered users",Users],["ads","Ad control",Megaphone]];
+const navigation=[["overview","Overview",LayoutDashboard],["prompts","Prompt library",Images],["create","Create prompt",PlusCircle],["users","Registered users",Users],["ads","Ad control",Megaphone],["email","Email settings",Mail]];
 export default function AdminPanel(){
   const {user}=useAuth();
   const [section,setSection]=useState("overview"),[initial,setInitial]=useState(null),[revision,setRevision]=useState(0),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
@@ -32,6 +33,7 @@ export default function AdminPanel(){
       {section==="create"&&<PromptEditor key={initial?._id||"new"} initial={initial} onSaved={saved} onCancel={()=>navigate("prompts")} onBusy={setBusy}/>}
       {section==="users"&&<AdminUsers/>}
       {section==="ads"&&<AdminAds onChange={onChange} onBusy={setBusy}/>}
+      {section==="email"&&<AdminEmailSettings onBusy={setBusy}/>}
     </div>
   </main>;
 }

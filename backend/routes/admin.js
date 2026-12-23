@@ -6,8 +6,15 @@ const Ad=require("../Ad");
 const {adminEmail}=require("../services/credentials");
 const {integer,bounded,escapeRegex,assertId,HttpError}=require("../utils/validation");
 const {activeAds,validateAd}=require("../services/adData");
+const {getEmailSettings,setEmailProvider}=require("../services/emailSettings");
 
 router.use("/api/admin",(req,res,next)=>{res.set("Cache-Control","no-store");next();});
+router.get("/api/admin/email-settings",requireAdmin,async(req,res)=>{
+  res.json(await getEmailSettings());
+});
+router.put("/api/admin/email-settings",requireAdmin,async(req,res)=>{
+  res.json(await setEmailProvider(req.body?.provider));
+});
 const registered=()=>({email:{$ne:adminEmail()}});
 router.get("/api/admin/overview",requireAdmin,async(req,res)=>{
   const [users,verified,posts,images,videos,ads,liveAds,promptTotals,adTotals]=await Promise.all([

@@ -71,3 +71,35 @@ button.admin-metric{cursor:pointer}button.admin-metric:hover{border-color:#8fbfa
   .admin-ad-table td:last-child{border-top:1px solid var(--admin-line);padding-top:10px;flex-wrap:wrap}
   .admin-ad-table td:last-child .admin-actions{justify-content:flex-end}
 }
+
+/* Account email provider selection */
+.admin-email-summary{display:flex;align-items:center;gap:16px}
+.admin-email-active-icon{display:grid;place-items:center;width:54px;height:54px;flex:0 0 54px;background:#e2f4e8;color:#126b4e;border-radius:14px}
+.admin-email-summary h2{font-size:25px;margin:4px 0 2px}
+.admin-email-summary>.admin-status{margin-left:auto;align-self:flex-start}
+.admin-email-summary>div{min-width:0;overflow-wrap:anywhere}
+.admin-email-form fieldset{min-width:0;padding:0;border:0}
+.admin-email-form legend{font-size:20px;font-weight:700;margin-bottom:8px}
+.admin-email-provider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:20px 0}
+.admin-email-provider{display:flex;flex-direction:column;align-items:flex-start;gap:9px;min-width:0;padding:20px;border:1px solid #d6e4db;background:#fbfdfb;border-radius:13px;cursor:pointer;transition:border-color .2s,background .2s}
+.admin-email-provider:hover:not(.unavailable){border-color:#77b997}
+.admin-email-provider.selected{background:#f0f9f3;border-color:#16845c;box-shadow:inset 0 0 0 1px #16845c}
+.admin-email-provider.unavailable{cursor:default}
+.admin-email-provider-top{display:flex;width:100%;align-items:center;justify-content:space-between;margin-bottom:8px}
+.admin-email-provider-icon{width:45px;height:45px;display:grid;place-items:center;border-radius:11px;background:#e5f4eb;color:#16784f}
+.admin-email-provider-icon.resend{background:#ecf0ef;color:#263c33}
+.admin-shell .admin-email-provider input[type=radio]{width:20px;height:20px;min-width:20px;margin:0;padding:0;accent-color:var(--admin-accent);cursor:pointer}
+.admin-shell .admin-email-provider input[type=radio]:disabled{cursor:not-allowed}
+.admin-email-provider-heading{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.admin-email-provider-heading strong{font-size:22px;letter-spacing:-.03em}
+.admin-email-provider-heading .admin-status{align-items:center;gap:5px}
+.admin-email-config{font-size:14px;font-weight:650;color:#865b12}
+.admin-email-config.ready{color:#176a45}
+.admin-email-provider .admin-muted,.admin-email-missing{overflow-wrap:anywhere}
+.admin-email-missing{font-size:13px;color:#805609;background:#fff6e3;padding:9px 11px;border-radius:8px;line-height:1.5}
+.admin-email-savebar{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--admin-line);padding-top:18px;flex-wrap:wrap}
+.admin-email-security{display:flex;align-items:flex-start;gap:14px}
+.admin-email-security>svg{color:var(--admin-accent);flex:0 0 23px;margin-top:2px}
+.admin-email-security h2{font-size:17px;margin-bottom:6px}
+@media(min-width:851px){.admin-sidebar{overflow-y:auto}}
+@media(max-width:620px){.admin-email-provider-grid{grid-template-columns:1fr}.admin-email-provider{padding:16px}.admin-email-summary{gap:12px;flex-wrap:wrap}.admin-email-summary .admin-status{margin-left:0}.admin-email-savebar button{width:100%}}

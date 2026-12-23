@@ -16,8 +16,9 @@ const router=require("express").Router();
     router.post("/api/auth/"+path,authLimit,accountLimit,async(req,res)=>{
       const email=emailOf(req.body?.email);
       if(!validEmail(email))return res.status(400).json({message:"Enter a valid email address"});
-      try{checkMailConfig();}catch{return res.status(503).json({message:"Email service unavailable. Try again later."});}
-      await requestMail(email,purpose,create);
+      let mailConfig;
+      try{mailConfig=await checkMailConfig();}catch{return res.status(503).json({message:"Email service unavailable. Try again later."});}
+      await requestMail(email,purpose,create,mailConfig);
       res.json({message:mailReply});
     });
   }
