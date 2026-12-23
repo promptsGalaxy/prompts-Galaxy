@@ -29,7 +29,7 @@ function EmailProviderForm({settings,onBusy}){
     <form className="admin-card admin-email-form" onSubmit={save}>
       <fieldset disabled={busy}>
         <legend>Email provider</legend>
-        <p className="admin-muted">Choose the service for all new verification, verification resend and password reset emails.</p>
+        <p className="admin-muted">Choose the service for signup OTP codes, resends and password reset emails.</p>
         <div className="admin-email-provider-grid">
           {current.providers.map(provider=>{
             const Icon=provider.id==="brevo"?Mail:Send;

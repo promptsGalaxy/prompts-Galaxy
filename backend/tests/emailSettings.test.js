@@ -112,7 +112,7 @@ test("only admins can switch provider; signup, resend verification and reset use
   t.mock.method(RateWindow,"findOneAndUpdate",()=>({lean:async()=>({count:1,expiresAt:new Date(Date.now()+60000)})}));
   t.mock.method(User,"updateOne",async()=>({matchedCount:1}));
   t.mock.method(User,"findOneAndUpdate",async(filter,changes)=>{
-    recipient=filter.email;lastAction=changes.$set;return {_id:"member"};
+    recipient=filter.email;lastAction=changes.$set;return {_id:"member",email:filter.email};
   });
   const realFetch=global.fetch;
   const delivery=[];
@@ -139,27 +139,39 @@ test("only admins can switch provider; signup, resend verification and reset use
   assert.equal(before.headers.get("cache-control"),"no-store");
   assert.equal((await before.json()).provider,"brevo");
   assert.equal((await admin("PUT",{provider:"invalid"})).status,400);
-  const send=(path)=>realFetch(base+"/api/auth/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"member@example.test"})});
+  const send=(path,body={})=>realFetch(base+"/api/auth/"+path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:"member@example.test",...body})});
   for(const provider of ["brevo","resend","brevo"]){
     const switched=await admin("PUT",{provider,apiKey:"must not be stored"});
     assert.equal(switched.status,200);
     const raw=await switched.text();
     assert.equal(JSON.parse(raw).provider,provider);
     assert.ok(!raw.includes("fake-brevo-key")&&!raw.includes("fake-resend-key")&&!raw.includes("must not be stored"));
-    for(const [path,purpose] of [["register","verify"],["resend-verification","verify"],["forgot-password","reset"]]){
-      const response=await send(path);
-      assert.equal(response.status,200);
+    const signup=await send("register",{password:"StrongPass123"});
+    assert.equal(signup.status,200);
+    const {challenge}=await signup.json();
+    const checkOtp=()=>{
       const call=delivery.at(-1);
       assert.equal(call.url,provider==="brevo"?"https://api.brevo.com/v3/smtp/email":"https://api.resend.com/emails");
       assert.equal(recipient,"member@example.test");
-      const token=(call.body.textContent??call.body.text).match(/#token=([a-f0-9]{64})/)[1];
-      assert.equal(lastAction.actionHash,hash(token));
-      assert.equal(lastAction.actionPurpose,purpose);
-      assert.ok(lastAction.actionExpires>Date.now());
-    }
+      const text=call.body.textContent??call.body.text;
+      const code=text.match(/code is ([0-9]{6})/)[1];
+      assert.ok(!text.includes("/verify-email"));
+      const digest=require("node:crypto").createHmac("sha256",challenge).update("mvr-signup:"+code).digest("hex");
+      assert.equal(lastAction.signupOtpHash,digest);
+      assert.ok(lastAction.signupOtpExpires>Date.now());
+    };
+    checkOtp();
+    assert.equal((await send("resend-verification",{challenge})).status,200);
+    checkOtp();
+    assert.equal((await send("forgot-password")).status,200);
+    const reset=delivery.at(-1);
+    assert.equal(reset.url,provider==="brevo"?"https://api.brevo.com/v3/smtp/email":"https://api.resend.com/emails");
+    const token=(reset.body.textContent??reset.body.text).match(/#token=([a-f0-9]{64})/)[1];
+    assert.equal(lastAction.actionHash,hash(token));
+    assert.equal(lastAction.actionPurpose,"reset");
   }
   const count=delivery.length;
   delete process.env.BREVO_API_KEY;
-  assert.equal((await send("register")).status,503);
+  assert.equal((await send("register",{password:"StrongPass123"})).status,503);
   assert.equal(delivery.length,count);
 });

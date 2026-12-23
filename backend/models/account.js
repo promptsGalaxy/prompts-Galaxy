@@ -8,6 +8,12 @@ const User = mongoose.model("User", new mongoose.Schema({
   actionPurpose: { type: String, enum: ["verify","reset"] },
   actionExpires: Date,
   lastMailAt: Date,
+  signupChallengeHash: { type: String, select: false },
+  signupPasswordHash: { type: String, select: false },
+  signupOtpHash: { type: String, select: false },
+  signupChallengeExpires: Date,
+  signupOtpExpires: Date,
+  signupAttempts: Number,
   saved: [{ type: mongoose.Schema.Types.ObjectId, ref: "Prompt" }]
 }, { timestamps: true }));
 const Session = mongoose.model("Session", new mongoose.Schema({
@@ -18,4 +24,5 @@ const Session = mongoose.model("Session", new mongoose.Schema({
   credentialVersion: String,
   expiresAt: { type: Date, required: true, expires: 0 }
 }));
-module.exports={User,Session};
+const signupFields={signupChallengeHash:1,signupPasswordHash:1,signupOtpHash:1,signupChallengeExpires:1,signupOtpExpires:1,signupAttempts:1};
+module.exports={User,Session,signupFields};

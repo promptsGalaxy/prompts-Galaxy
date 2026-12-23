@@ -4,6 +4,7 @@ const {User,Session}=require("../models/account");
 const {checkMailConfig}=require("../mailer");
 const {emailOf,validEmail,validPassword,adminEmail,equal,verify}=require("../services/credentials");
 const {issue,requestMail,completeAction,mailReply}=require("../services/accounts");
+const {startRegistration,resendRegistration,verifyRegistration,challengeValid,codeValid}=require("../services/registration");
 const {requireAuth,requireAdmin}=require("../middleware/auth");
 const {rateLimit}=require("../middleware/rateLimit");
 const {integer,HttpError}=require("../utils/validation");
@@ -12,16 +13,31 @@ const authLimit=rateLimit({scope:"auth",limit:30,windowMs:900000});
 const accountLimit=rateLimit({scope:"account",limit:10,windowMs:900000,key:req=>emailOf(req.body?.email)||req.ip});
 const router=require("express").Router();
   router.use("/api/auth",(req,res,next)=>{res.set("Cache-Control","no-store");next();});
-  for(const [path,purpose,create] of [["register","verify",true],["resend-verification","verify",false],["forgot-password","reset",false]]){
-    router.post("/api/auth/"+path,authLimit,accountLimit,async(req,res)=>{
-      const email=emailOf(req.body?.email);
-      if(!validEmail(email))return res.status(400).json({message:"Enter a valid email address"});
-      let mailConfig;
-      try{mailConfig=await checkMailConfig();}catch{return res.status(503).json({message:"Email service unavailable. Try again later."});}
-      await requestMail(email,purpose,create,mailConfig);
-      res.json({message:mailReply});
-    });
+  const otpLimit=rateLimit({scope:"signup-otp",limit:15,windowMs:900000,key:req=>emailOf(req.body?.email)||req.ip});
+  async function mailConfigOrUnavailable(){
+    try{return await checkMailConfig();}catch{throw new HttpError(503,"Email service unavailable. Try again later.");}
   }
+  router.post("/api/auth/register",authLimit,accountLimit,async(req,res)=>{
+    const email=emailOf(req.body?.email),password=req.body?.password;
+    if(!validEmail(email)||!validPassword(password))return res.status(400).json({message:"Enter a valid email and a password of 8–128 characters."});
+    res.json(await startRegistration(email,password,await mailConfigOrUnavailable()));
+  });
+  router.post("/api/auth/resend-verification",authLimit,accountLimit,async(req,res)=>{
+    const email=emailOf(req.body?.email),challenge=req.body?.challenge;
+    if(!validEmail(email)||!challengeValid(challenge))return res.status(400).json({message:"Start signup with your email and password first."});
+    res.json(await resendRegistration(email,challenge,await mailConfigOrUnavailable()));
+  });
+  router.post("/api/auth/verify-registration",authLimit,otpLimit,async(req,res)=>{
+    const email=emailOf(req.body?.email),{challenge,otp}=req.body||{};
+    if(!validEmail(email)||!challengeValid(challenge)||!codeValid(otp))return res.status(400).json({message:"Enter a valid 6-digit verification code."});
+    await verifyRegistration(email,challenge,otp,res);
+  });
+  router.post("/api/auth/forgot-password",authLimit,accountLimit,async(req,res)=>{
+    const email=emailOf(req.body?.email);
+    if(!validEmail(email))return res.status(400).json({message:"Enter a valid email address"});
+    await requestMail(email,"reset",false,await mailConfigOrUnavailable());
+    res.json({message:mailReply});
+  });
   router.post("/api/auth/verify-email",authLimit,(req,res)=>completeAction(req,res,"verify"));
   router.post("/api/auth/reset-password",authLimit,(req,res)=>completeAction(req,res,"reset"));
   router.post("/api/auth/login",authLimit,accountLimit,async(req,res)=>{

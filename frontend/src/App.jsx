@@ -24,6 +24,7 @@ function RouteMetadata(){
  const privateRoute=/^\/(login|admin|saved|forgot-password|resend-verification|verify-email|reset-password)(\/|$)/.test(pathname);
  return privateRoute?<Helmet><meta name="robots" content="noindex,nofollow"/></Helmet>:null;
 }
+function VerificationRedirect(){const {state}=useLocation();return <Navigate to="/login" state={{...state,signup:true}} replace/>;}
 function CategoryRoute(){const {pathname}=useLocation();return <CategoryPrompts key={pathname}/>;}
 function DetailRoute(){const {pathname}=useLocation();return <PromptDetails key={pathname}/>;}
 function App() {
@@ -38,7 +39,7 @@ function App() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<AccountRecovery key="forgot" mode="forgot"/>}/>
-        <Route path="/resend-verification" element={<AccountRecovery key="resend" mode="resend"/>}/>
+        <Route path="/resend-verification" element={<VerificationRedirect/>}/>
         <Route path="/verify-email" element={<AccountRecovery key="verify" mode="verify"/>}/>
         <Route path="/reset-password" element={<AccountRecovery key="reset" mode="reset"/>}/>
         <Route path="/saved" element={<Protected><SavedPrompts /></Protected>} />

@@ -1,5 +1,5 @@
 const crypto=require("node:crypto");
-const {User,Session}=require("../models/account");
+const {User,Session,signupFields}=require("../models/account");
 const {hash,adminEmail,passwordHash,validPassword,adminCredentialVersion}=require("./credentials");
 const {sendAccountMail}=require("../mailer");
 async function issue(user,role,res) {
@@ -39,7 +39,7 @@ async function completeAction(req,res,purpose){
   const passwordDigest=await passwordHash(password);
   match.actionExpires={$gt:new Date()};
   const user=await User.findOneAndUpdate(match,{$set:{passwordHash:passwordDigest,emailVerified:true},
-    $inc:{sessionVersion:1},$unset:{actionHash:1,actionPurpose:1,actionExpires:1,lastMailAt:1}},{new:true});
+    $inc:{sessionVersion:1},$unset:{actionHash:1,actionPurpose:1,actionExpires:1,lastMailAt:1,...signupFields}},{new:true});
   if(!user)return res.status(400).json({message:"This link is invalid or expired. Request a new email."});
   // Old sessions are rejected by their version even if a concurrent login exists.
   await Session.deleteMany({user:user._id,role:"user",version:{$ne:user.sessionVersion}});
