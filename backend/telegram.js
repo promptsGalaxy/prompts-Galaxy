@@ -1,26 +1,18 @@
-const TelegramBot = require("node-telegram-bot-api");
-
-const bot = new TelegramBot(process.env.BOT_TOKEN);
-
-const CHANNEL = "@mvrprompts";
-
+// Telegram delivery is optional and never blocks a successful admin write.
 async function sendTelegramPost(post) {
   if (post.mediaType !== "image") return;
-
-  const url = `https://www.mvrprompts.com/prompt/${post.slug}`;
-
-  await bot.sendPhoto(CHANNEL, post.mediaUrl, {
-    caption: `🔥 View This AI Prompt
-
-👇 Unlock the Full Prompt
-${url}
-
-
-🚀 Explore 1000+ AI Image & Video Prompts
-🌐 https://www.mvrprompts.com`,
-  });
-
-  console.log("Telegram Uploaded:", post.slug);
+  const token=process.env.BOT_TOKEN;
+  if(!token)return;
+  const site=(process.env.PUBLIC_SITE_URL||"https://www.mvrprompts.com").replace(/\/$/,"");
+  try{
+    const response=await fetch("https://api.telegram.org/bot"+token+"/sendPhoto",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({chat_id:process.env.TELEGRAM_CHANNEL||"@mvrprompts",photo:post.mediaUrl,caption:`View this AI prompt\n${site}/prompt/${post.slug}\n\nExplore AI image and video prompts\n${site}`}),
+      signal:AbortSignal.timeout(15000)
+    });
+    const data=await response.json();
+    if(!response.ok||!data.ok)throw Error("Telegram rejected notification");
+  }catch{throw Error("Telegram notification failed");}
 }
-
-module.exports = sendTelegramPost;
+module.exports=sendTelegramPost;

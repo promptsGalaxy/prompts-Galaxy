@@ -8,44 +8,11 @@ import { useNavigate } from "react-router-dom";
 import Loader from "../components/Loader";
 import AdaptiveImage from "../components/AdaptiveImage";
 import "../styles/PromptDetails.css";
+import "../styles/Feed.css";
 import AdCard from "../components/AdCard";
-import { SaveButton } from "./SavedPrompts";
+import SaveButton from "../components/SaveButton";
 
-function getPromptItems(prompt = {}) {
-  const parseItems = (values) => {
-    if (!Array.isArray(values)) return [];
-    return values.map((value) => {
-      const text = typeof value === "string" ? value :
-        value && typeof value === "object" ?
-          (value.text ?? value.prompt ?? value.Prompt ?? value.content ?? "") : "";
-      const title = value && typeof value === "object"
-        ? (value.title ?? value.name ?? value.label ?? "") : "";
-      return { title: typeof title === "string" ? title : "", text };
-    }).filter((item) => typeof item.text === "string" && item.text.trim());
-  };
-
-  const legacyValues = Object.keys(prompt)
-    .filter((key) => /^Prompt\d*$/i.test(key))
-    .sort((a, b) => (Number(a.replace(/\D/g, "")) || 1) - (Number(b.replace(/\D/g, "")) || 1))
-    .map((key) => prompt[key]);
-  const candidates = [
-    parseItems(prompt.promptItems),
-    parseItems(prompt.prompts),
-    parseItems(legacyValues),
-  ];
-
-  // Prefer the fullest valid source; ties preserve titles from promptItems.
-  return candidates.reduce((best, current) => current.length > best.length ? current : best, []);
-}
-function normalizeUrlList(value) {
-  if (Array.isArray(value)) {
-    return value.map((item) => typeof item === "string" ? item.trim() : item?.url?.trim()).filter(Boolean);
-  }
-  return typeof value === "string" ? value.split(/\r?\n/).map((url) => url.trim()).filter(Boolean) : [];
-}
-function isCloudinaryPlayerUrl(url = "") {
-  return typeof url === "string" && url.includes("player.cloudinary.com/embed");
-}
+import {getPromptItems,normalizeUrlList,isCloudinaryPlayerUrl} from "../utils/promptContent";
 
 function PromptDetails() {
   const { slug } = useParams();
@@ -55,51 +22,34 @@ function PromptDetails() {
   const [copiedPromptIndex, setCopiedPromptIndex] = useState(-1);
   const [expandedPrompts, setExpandedPrompts] = useState({});
   const [selectedAd, setSelectedAd] = useState(null);
-  const [showAd, setShowAd] = useState(true);
+  const [error, setError] = useState("");
+  const [revision, setRevision] = useState(0);
   useEffect(() => {
+    const controller = new AbortController();
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset request state when the resource changes.
     setLoading(true);
     setPrompt(null);
-    fetchPrompt();
-
-    fetchRandomAd();
+    setError("");
+    setExpandedPrompts({});
+    setCopiedPromptIndex(-1);
+    setSelectedAd(null);
     window.scrollTo(0, 0);
-    setShowAd(true);
-  }, [slug]);
-  const fetchRandomAd = async () => {
-    try {
-      const res = await API.get("/api/ads");
-
-      if (res.data.length > 0) {
-        const randomIndex = Math.floor(Math.random() * res.data.length);
-
-        setSelectedAd(res.data[randomIndex]);
-      } else {
-        setSelectedAd(null);
-        setShowAd(false);
-      }
-    } catch (err) {
-      console.log(err);
-      setShowAd(false);
-    }
-  };
-
-  const fetchPrompt = async () => {
-    try {
-      const res = await API.get(`/api/prompts/slug/${slug}`);
-
-      await API.post(`/api/prompts/${res.data._id}/view`);
-
-      setPrompt(res.data);
-    } catch (err) {
-      console.log(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+    API.get(`/api/prompts/slug/${encodeURIComponent(slug)}`, {signal:controller.signal})
+      .then(({data})=>{
+        if(controller.signal.aborted)return;
+        setPrompt(data);
+        API.post(`/api/prompts/${data._id}/view`).catch(()=>{});
+      })
+      .catch(error=>{if(!controller.signal.aborted)setError(error.response?.status===404?"Prompt not found.":"Could not load this prompt.");})
+      .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+    API.get("/api/ads",{signal:controller.signal}).then(({data})=>{
+      if(!controller.signal.aborted && Array.isArray(data) && data.length)setSelectedAd(data[0]);
+    }).catch(()=>{});
+    return()=>controller.abort();
+  }, [slug,revision]);
 
   if (loading) return <Loader />;
-
-  if (!prompt) return <h2>Prompt not found</h2>;
+  if (!prompt) return <main className="feed-status"><h2>{error||"Prompt not found."}</h2><button onClick={()=>setRevision(r=>r+1)}>Try again</button> <button onClick={()=>navigate("/")}>Explore prompts</button></main>;
   const promptItems = getPromptItems(prompt);
   const primaryPromptText = promptItems[0]?.text || prompt.Prompt || "AI Prompt";
   const audioUrls = normalizeUrlList(prompt.audioUrls);
@@ -136,8 +86,10 @@ function PromptDetails() {
   };
   const downloadImage = async () => {
     try {
-      const response = await fetch(prompt.mediaUrl);
+      if(isCloudinaryPlayerUrl(prompt.mediaUrl)){window.open(prompt.mediaUrl,"_blank","noopener,noreferrer");return;}
+      const response = await fetch(prompt.mediaUrl,{signal:AbortSignal.timeout(90000)});
       if(!response.ok)throw new Error("Original download failed");
+      if(Number(response.headers.get("Content-Length"))>50*1024*1024){await response.body?.cancel();const a=document.createElement("a");a.href=prompt.mediaUrl;a.target="_blank";a.rel="noopener noreferrer";a.click();return;}
       const blob = await response.blob();
 
       const url = URL.createObjectURL(blob);
@@ -149,14 +101,11 @@ function PromptDetails() {
 
       a.click();
 
-      URL.revokeObjectURL(url);
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
     } catch {
       toast.error("Download failed");
     }
   };
-  if (loading) return <Loader />;
-
-  if (!prompt) return <h2>Prompt not found</h2>;
 
   return (
     <>
@@ -222,21 +171,6 @@ function PromptDetails() {
           })}
         </script>
       </Helmet>
-      {showAd && selectedAd && (
-        <div className="ad-overlay">
-          <div className="ad-box">
-            <button className="close-ad" onClick={() => setShowAd(false)}>
-              <X size={22} />
-            </button>
-
-            <AdCard ad={selectedAd} />
-          </div>
-        </div>
-      )}
-
-      <div style={{ textAlign: "center", marginTop: 20 }}>
-        <h2>scroll down to view the prompt</h2>
-      </div>
       <div
         style={{
           display: "flex",
@@ -247,7 +181,7 @@ function PromptDetails() {
       >
         <br />
         <button
-          onClick={() => navigate(-1)}
+          onClick={() => navigate(window.history.state?.idx > 0 ? -1 : "/")}
           style={{
             display: "flex",
             alignItems: "center",
@@ -326,12 +260,12 @@ function PromptDetails() {
             }}
           >
             <Download size={18} />
-            Download Image
+            {prompt.mediaType === "video" ? "Download video" : "Download image"}
           </button>
         </div>
         <SaveButton id={prompt._id} />
         <div className="detail-categories">
-          <p>{prompt.Category}</p>
+          <p>{Array.isArray(prompt.Category)?prompt.Category.join(" · "):prompt.Category}</p>
         </div>
         {prompt.description && (
           <>
@@ -352,12 +286,12 @@ function PromptDetails() {
               lineHeight: 1.7,
               whiteSpace: "pre-wrap",
               overflowWrap: "anywhere",
-              maxHeight: expandedPrompts[index] ? "none" : "8.5em",
+              maxHeight: expandedPrompts[index] || (item.text.length <= 350 && item.text.split(/\r?\n|\\n/).length <= 5) ? "none" : "8.5em",
               overflow: "hidden",
             }}>
               {item.text}
             </div>
-            {item.text.split("\\n").length > 5 || item.text.length > 350 ? (
+            {item.text.split(/\r?\n|\\n/).length > 5 || item.text.length > 350 ? (
               <button
                 type="button"
                 onClick={() => setExpandedPrompts((previous) => ({
@@ -423,6 +357,7 @@ function PromptDetails() {
             )}
           </section>
         )}
+        {selectedAd && <aside className="detail-ad" aria-label="Sponsored"><AdCard ad={selectedAd}/></aside>}
         <div>
           <h2>
             If you are facing face mismatch issue in chatgpt then do this

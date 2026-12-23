@@ -1,27 +1,9 @@
-import { useNavigate } from "react-router-dom";
+import {Link} from "react-router-dom";
 import AdaptiveImage from "./AdaptiveImage";
-
-function ImageCard({ item }) {
-  const navigate = useNavigate();
-
-  return (
-    <div className="feed-card" onClick={() => navigate(`/prompt/${item.slug}`)}>
-      <AdaptiveImage
-        item={item}
-        alt={item.title || "Prompt Image"}
-        loading="lazy"
-        decoding="async"
-        onLoad={() => window.dispatchEvent(new Event("resize"))}
-      />
-      <div className="feed-card-categories">
-        <p>{item.Category}</p>
-      </div>
-
-      <div className="feed-card-btn">
-        <button className="view-btn">View Prompt</button>
-      </div>
-    </div>
-  );
+export default function ImageCard({item}){
+  return <Link className="feed-card" to={`/prompt/${item.slug||item._id}`}>
+    <AdaptiveImage item={item} alt={item.description?.slice(0,100)||item.Prompt?.slice(0,100)||"AI image prompt"} loading="lazy" decoding="async"/>
+    <div className="feed-card-categories">{Array.isArray(item.Category)?item.Category.join(" · "):item.Category}</div>
+    <div className="feed-card-btn"><span className="view-btn">View prompt</span></div>
+  </Link>;
 }
-
-export default ImageCard;

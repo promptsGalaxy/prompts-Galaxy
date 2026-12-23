@@ -1,129 +1,8 @@
-/* =========================
-   AD POPUP
-========================= */
-
-.ad-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.85);
-
-  display: flex;
-  justify-content: center;
-  align-items: center;
-
-  z-index: 99999;
-  padding: 15px;
-}
-
-.ad-box {
-  position: relative;
-
-  width: 100%;
-  max-width: 1000px;
-  max-height: 90vh;
-
-  overflow-y: auto;
-
-  background: #fff;
-  border-radius: 20px;
-
-  padding: 20px;
-
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
-
-  animation: popup 0.25s ease;
-}
-
-.ad-box::-webkit-scrollbar {
-  width: 8px;
-}
-
-.ad-box::-webkit-scrollbar-thumb {
-  background: #ccc;
-  border-radius: 20px;
-}
-
-.close-ad {
-  position: absolute;
-  top: 15px;
-  right: 15px;
-
-  width: 48px;
-  height: 48px;
-
-  border: none;
-  border-radius: 50%;
-
-  background: rgba(0, 0, 0, 0.85);
-  color: #fff;
-
-  display: flex;
-  justify-content: center;
-  align-items: center;
-
-  cursor: pointer;
-  z-index: 1000;
-}
-
-.close-ad:hover {
-  transform: scale(1.08);
-}
-
-/* =========================
-   AdCard Styling
-========================= */
-
-.ad-box .ad-card {
-  width: 100%;
-  border: none;
-  box-shadow: none;
-  background: transparent;
-  cursor: pointer;
-}
-
-.ad-box .ad-image-wrapper {
-  width: 100%;
-}
-
-.ad-box .ad-image {
-  width: 100%;
-  max-height: 70vh;
-  object-fit: contain;
-  display: block;
-  margin: 0 auto;
-  border-radius: 16px;
-}
-
-.ad-box .ad-content {
-  text-align: center;
-  padding-top: 15px;
-}
-
-.ad-box .ad-title {
-  font-size: 24px;
-  font-weight: 700;
-}
-
-.ad-box .ad-views {
-  margin-top: 8px;
-  color: #666;
-}
-
-.ad-box .ad-btn {
-  margin-top: 15px;
-  padding: 12px 24px;
-
-  border: none;
-  border-radius: 12px;
-
-  background: #111;
-  color: #fff;
-
-  cursor: pointer;
-}
-
 .detail-categories {
-  position: absolute;
+  display: inline-block;
+  margin: 12px 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
   padding: 6px 12px;
 
   color: #fff;
@@ -131,7 +10,7 @@
 
   border-radius: 999px;
 
-  font-size: 20px;
+  font-size: 14px;
   font-weight: 600;
 }
 

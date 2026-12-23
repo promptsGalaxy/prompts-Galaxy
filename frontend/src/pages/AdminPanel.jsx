@@ -2,33 +2,15 @@ import {useEffect,useState} from "react";
 import API from "../api";
 import {createImageVariants} from "../utils/imageVariants";
 import {useAuth,LogoutButton} from "../auth";
-const categories=["men","women","kid","couple","family","group","others","RakshaBandhan","neon","Friends","Monsoon","Birthday","Tradition","Sports","God","90's","Art","Cards","Ganesh chaturthi","Diwali","Holi","Janmashtami","Mahashivratri","Navratri","Valentine's Day","Christmas","Sad","Love","Attitude","Romantic","Cars","Bikes","Marriage","Baby Birthday","Baby Boy","Baby Girl"];
-const blank=()=>({Category:[],mediaType:"image",mediaUrl:"",imageVariants:null,description:"",promptItems:[{title:"",text:""}],audioUrls:[],videoUrls:[]});
-function normalize(p){
-  const items=p.promptItems?.length?p.promptItems:(p.prompts?.length?p.prompts:[p.Prompt,p.Prompt2].filter(Boolean)).map(text=>({title:"",text}));
-  return {...blank(),...p,Category:Array.isArray(p.Category)?p.Category:[p.Category].filter(Boolean),promptItems:items.length?items.map(x=>({title:x.title||"",text:x.text||""})):blank().promptItems};
-}
+import {categories,blank,normalize} from "../utils/adminPromptForm";
+import {uploadMedia} from "../utils/mediaUpload";
 export default function AdminPanel(){
   const {user}=useAuth();
   const [form,setForm]=useState(blank),[files,setFiles]=useState({main:null,audio:[],video:[]}),[posts,setPosts]=useState([]),[page,setPage]=useState(1),[pages,setPages]=useState(1),[total,setTotal]=useState(0),[busy,setBusy]=useState(false),[progress,setProgress]=useState(""),[error,setError]=useState(""),[notice,setNotice]=useState(""),[revision,setRevision]=useState(0),[formKey,setFormKey]=useState(0);
   const set=(key,value)=>setForm(f=>({...f,[key]:value}));
   useEffect(()=>{let active=true;API.get("/api/admin/prompts",{params:{page}}).then(({data})=>{if(active){setPosts(data.prompts);setPages(data.totalPages);setTotal(data.total);if(page>data.totalPages)setPage(data.totalPages);}}).catch(e=>{if(active)setError(e.response?.data?.message||"Could not load posts");});return()=>{active=false;};},[page,revision]);
   function reset(p){setForm(p?normalize(p):blank());setFiles({main:null,audio:[],video:[]});setFormKey(k=>k+1);setError("");}
-  async function upload(file,folder){
-    if(file.size>90000000)throw new Error("Worker upload limit is 90 MB per file.");
-    setProgress("Preparing secure upload: "+file.name);
-    const {data}=await API.post("/api/media/worker-ticket",{contentType:file.type,size:file.size,folder});
-    setProgress("Uploading to Cloudflare R2: "+file.name);
-    let response;
-    try {
-      response=await fetch(data.uploadUrl,{method:"PUT",headers:{"Content-Type":data.contentType,"X-Upload-Token":data.uploadToken},body:file,redirect:"error",credentials:"omit",referrerPolicy:"no-referrer"});
-    }catch{throw new Error("Could not connect to upload Worker. Check Worker deployment and browser network.");}
-    const result=await response.json().catch(()=>null);
-    if(response.status!==201||result?.key!==data.key||result?.size!==file.size){
-      throw new Error(result?.message||"Worker upload not confirmed (HTTP "+response.status+"). Check Worker code and bindings.");
-    }
-    return data.publicUrl;
-  }
+  const upload=(file,folder)=>uploadMedia(file,folder,setProgress);
   async function submit(e){
     e.preventDefault();setError("");setNotice("");
     if(!form.Category.length||(!form.mediaUrl&&!files.main)){setError("Select categories and a main media file.");return;}

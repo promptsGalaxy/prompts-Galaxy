@@ -111,3 +111,8 @@
     bottom: 150px;
   }
 }
+
+.reels-container { height: 100dvh; scroll-snap-type: y proximity; }
+.reel-item { height: calc(100dvh - 92px); }
+.reel-video { height: 100%; }
+.prompt-btn { text-decoration: none; }

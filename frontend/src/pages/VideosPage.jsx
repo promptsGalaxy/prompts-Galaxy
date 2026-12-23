@@ -1,174 +1,44 @@
-import { Fragment, useEffect, useRef, useState } from "react";
-import API from "../api";
-import { Helmet } from "react-helmet-async";
+import {Fragment,useEffect,useRef,useState} from "react";
+import {Helmet} from "react-helmet-async";
+import {Link} from "react-router-dom";
 import AdCard from "../components/AdCard";
-import Loader from "../components/Loader";
-
-import "../styles/Reels.css";
+import FeedStatus from "../components/FeedStatus";
 import Title from "../components/Title";
-import { useNavigate } from "react-router-dom";
 import Footer from "../components/Footer";
-import NoVideos from "../components/NoVideos";
+import usePromptFeed from "../hooks/usePromptFeed";
+import useAds from "../hooks/useAds";
+import "../styles/Reels.css";
+import "../styles/Feed.css";
 
-function VideosPage() {
-  const navigate = useNavigate();
-
-  const [videos, setVideos] = useState([]);
-  const [muted, setMuted] = useState(true);
-  const [ads, setAds] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const videoRefs = useRef([]);
-
-  // Fetch Videos
-  useEffect(() => {
-    fetchVideos();
-  }, []);
-
-  // Fetch Ads
-  useEffect(() => {
-    fetchAds();
-  }, []);
-
-  const fetchVideos = async () => {
-    try {
-      const res = await API.get("/api/prompts", {
-        params: {
-          mediaType: "video",
-        },
-      });
-
-      setVideos(res.data);
-      videoRefs.current = [];
-    } catch (err) {
-      console.error("Error fetching videos:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchAds = async () => {
-    try {
-      const res = await API.get("/api/ads");
-      setAds(res.data);
-    } catch (err) {
-      console.log("No ads available");
-    }
-  };
-
-  // Auto play / pause videos based on visibility
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          const video = entry.target.querySelector("video");
-
-          // Cloudinary embedded players are iframes, not HTML video elements.
-          if (!video) return;
-
-          if (entry.isIntersecting) {
-            video.play().catch(() => {});
-          } else {
-            video.pause();
-            video.currentTime = 0;
-          }
-        });
-      },
-      {
-        threshold: 0.8,
-      },
-    );
-
-    const reels = document.querySelectorAll(".reel-item");
-
-    reels.forEach((reel) => observer.observe(reel));
-
-    return () => observer.disconnect();
-  }, [videos]);
-
-  if (loading) {
-    return <Loader />;
-  }
-
-  return (
-    <>
-      <Helmet>
-        <title>AI Video Prompts | MVR Prompts</title>
-
-        <meta
-          name="description"
-          content="Explore professional AI video prompts for Veo, Kling, Runway, Pika and other AI video generators. Create stunning cinematic videos effortlessly."
-        />
-
-        <meta
-          name="keywords"
-          content="AI video prompts, Veo prompts, Kling prompts, Runway prompts, cinematic video prompts, AI animation prompts"
-        />
-      </Helmet>
-
-      <Title />
-
-      <div className="reels-container">
-        {videos.map((item, index) => (
-          <Fragment key={item._id}>
-            {/* Video Reel */}
-            <div className="reel-item">
-              <div className="reel-content">
-                {typeof item.mediaUrl === "string" &&
-                item.mediaUrl.includes("player.cloudinary.com/embed") ? (
-                  <iframe
-                    src={item.mediaUrl}
-                    title={item.Prompt || `Video ${index + 1}`}
-                    className="reel-video"
-                    allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-                    allowFullScreen
-                    style={{ border: 0 }}
-                  />
-                ) : (
-                  <video
-                    ref={(el) => (videoRefs.current[index] = el)}
-                    src={item.mediaUrl}
-                    className="reel-video"
-                    controls
-                    playsInline
-                    muted={muted}
-                    preload="metadata"
-                  />
-                )}
-
-                <div className="reel-bottom">
-                  <button className="mute-btn" onClick={() => setMuted(!muted)}>
-                    {muted ? "🔇 Unmute" : "🔊 Mute"}
-                  </button>
-
-                  <button
-                    className="prompt-btn"
-                    onClick={() => navigate(`/prompt/${item.slug}`)}
-                  >
-                    View Prompt
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            {/* Ad Reel after every 6 videos */}
-            {ads.length > 0 && (index + 1) % 6 === 0 && (
-              <div className="reel-item">
-                <div className="ad-reel">
-                  <AdCard ad={ads[Math.floor(index / 6) % ads.length]} />
-                </div>
-              </div>
-            )}
-          </Fragment>
-        ))}
-
-        {/* No Videos */}
-        {videos.length === 0 && <NoVideos />}
-
-        <Footer />
-      </div>
-    </>
-  );
+function VideoReel({item,muted,onMute}){
+  const videoRef=useRef(null),container=useRef(null);
+  useEffect(()=>{
+    const video=videoRef.current;
+    if(!video||!container.current||typeof IntersectionObserver==="undefined")return;
+    const observer=new IntersectionObserver(([entry])=>{
+      if(entry.isIntersecting)video.play().catch(()=>{});
+      else video.pause();
+    },{threshold:0.7});
+    observer.observe(container.current);
+    return()=>{observer.disconnect();video.pause();};
+  },[]);
+  const embed=typeof item.mediaUrl==="string"&&item.mediaUrl.startsWith("https://player.cloudinary.com/embed");
+  return <article className="reel-item" ref={container}><div className="reel-content">
+    {embed?<iframe src={item.mediaUrl} title={item.Prompt?.slice(0,100)||"Video prompt"} loading="lazy" className="reel-video" allow="fullscreen; encrypted-media; picture-in-picture" allowFullScreen style={{border:0}}/>:<video ref={videoRef} src={item.mediaUrl} className="reel-video" controls playsInline muted={muted} preload="none"/>}
+    <div className="reel-bottom">{!embed&&<button className="mute-btn" onClick={onMute}>{muted?"Unmute":"Mute"}</button>}<Link className="prompt-btn" to={`/prompt/${item.slug||item._id}`}>View prompt</Link></div>
+  </div></article>;
 }
-
-export default VideosPage;
+export default function VideosPage(){
+  const feed=usePromptFeed("/api/feed","mediaType","video");
+  const ads=useAds();
+  const [muted,setMuted]=useState(true);
+  return <>
+    <Helmet><title>AI Video Prompts | MVR Prompts</title><meta name="description" content="Explore AI video prompts and cinematic inspiration."/><link rel="canonical" href="https://mvrprompts.com/videos"/></Helmet>
+    <Title/>
+    <main className="reels-container" aria-label="Video prompts">
+      {feed.items.map((item,index)=><Fragment key={item._id}><VideoReel item={item} muted={muted} onMute={()=>setMuted(m=>!m)}/>{ads.length>0&&(index+1)%6===0&&<div className="reel-item"><div className="ad-reel"><AdCard ad={ads[Math.floor(index/6)%ads.length]}/></div></div>}</Fragment>)}
+      <div className="reels-status"><FeedStatus feed={feed} empty="No video prompts available yet."/></div>
+      <Footer/>
+    </main>
+  </>;
+}

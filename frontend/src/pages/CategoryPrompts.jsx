@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Link, useParams } from "react-router-dom";
 
 import "../styles/CategoryPrompts.css";
 import AdaptiveImage from "../components/AdaptiveImage";
 
-const API_URL = import.meta.env.VITE_API_URL;
+import API from "../api";
+import {Helmet} from "react-helmet-async";
 
 const categoryIcons = {
   men: "👨",
@@ -39,59 +40,30 @@ export default function CategoryPrompts() {
 
   const icon = categoryIcons[slug?.toLowerCase()] || "✨";
 
-  useEffect(() => {
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
-
-    setPage(1);
-  }, [slug]);
-
-  useEffect(() => {
-    fetchCategoryPrompts();
-  }, [slug, page]);
-
-  const fetchCategoryPrompts = async () => {
-    try {
-      setLoading(true);
-
-      setError("");
-
-      const response = await fetch(
-        `${API_URL}/api/prompts/category/${encodeURIComponent(
-          slug,
-        )}?page=${page}&limit=24`,
-      );
-
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
-      }
-
-      const data = await response.json();
-
-      setPrompts(data.prompts || []);
-
-      setTotal(data.total || 0);
-
-      setTotalPages(data.totalPages || 1);
-
-      if (data.prompts && data.prompts.length > 0) {
-        if (data.prompts[0].Category) {
-          setCategoryName(data.prompts[0].Category);
-        }
-      }
-    } catch (err) {
-      console.error("Category Prompts Error:", err);
-
-      setError("Unable to load prompts for this category.");
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [revision,setRevision]=useState(0);
+  const fetchCategoryPrompts=()=>{setLoading(true);setError("");setRevision(v=>v+1);};
+  useEffect(()=>{
+    const controller=new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Reset request state for pagination.
+    setLoading(true);
+    setError("");
+    window.scrollTo(0,0);
+    API.get(`/api/prompts/category/${encodeURIComponent(slug)}`,{params:{page,limit:24},signal:controller.signal})
+      .then(({data})=>{
+        if(controller.signal.aborted)return;
+        setPrompts(data.prompts||[]);
+        setTotal(data.total||0);
+        setTotalPages(data.totalPages||1);
+        setCategoryName(data.categoryName||slug);
+      })
+      .catch(()=>{if(!controller.signal.aborted)setError("Unable to load prompts for this category.");})
+      .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
+    return()=>controller.abort();
+  },[slug,page,revision]);
 
   return (
     <main className="category-prompts-page">
+      <Helmet><title>{categoryName} AI Prompts | MVR Prompts</title><meta name="description" content={`Explore ${categoryName} AI image and video prompts.`}/><link rel="canonical" href={`https://mvrprompts.com/categories/${slug}`}/></Helmet>
       {/* =========================
           HEADER
       ========================= */}
