@@ -116,3 +116,13 @@
 .reel-item { height: calc(100dvh - 92px); }
 .reel-video { height: 100%; }
 .prompt-btn { text-decoration: none; }
+.reels-container{height:calc(100dvh - 72px);background:#15251e;scroll-snap-type:y proximity;color:white}
+.reels-heading{max-width:900px;margin:auto;padding:24px 20px;text-align:center;scroll-snap-align:start}
+.reels-heading h1{font-size:clamp(25px,4vw,38px);letter-spacing:-.04em}.reels-heading p{color:#bfd4c6;margin-top:8px;font-size:15px}
+.reel-item{height:calc(100dvh - 72px);padding:13px;background:#15251e}
+.reel-content{max-width:1000px;border:1px solid #456252;border-radius:20px;overflow:hidden;background:#0c1711;flex-direction:column;gap:2px}
+.reel-video{min-height:0;flex:1;width:100%;max-width:none;object-fit:contain;background:#0c1711}
+.reel-bottom{width:100%;position:relative;padding:13px 18px;display:flex;align-items:center;gap:10px;background:#172c20}
+.reel-info{flex:1;min-width:0;display:grid;gap:4px}.reel-info strong{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.reel-info span{font-size:13px;color:#b6d0bf;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.reel-bottom .mute-btn,.reel-bottom .prompt-btn{position:static;transform:none;background:#294b38;color:#fff;border-radius:9px;min-height:42px;font-size:14px;padding:10px 15px;white-space:nowrap}.reel-bottom .prompt-btn{background:#e3f6e9;color:#165d40}
+@media(max-width:800px){.reels-container{height:calc(100dvh - 63px - 69px - env(safe-area-inset-bottom))}.reel-item{height:calc(100dvh - 63px - 69px - env(safe-area-inset-bottom));padding:7px}.reel-content{border-radius:13px}.reel-bottom{padding:10px;flex-wrap:wrap}.reel-info{flex-basis:100%}.reel-bottom .prompt-btn{flex:1;text-align:center}}

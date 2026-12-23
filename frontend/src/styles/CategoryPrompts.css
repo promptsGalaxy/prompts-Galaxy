@@ -423,3 +423,4 @@
     height: 300px;
   }
 }
+.category-prompts-page{background:#f6f8f6}.category-prompts-hero{background:linear-gradient(160deg,#e6f3ea,#f9fcfa);padding:32px 15px}.category-prompts-hero h1{color:#172b25;letter-spacing:-.045em}.category-back,.category-total{color:#166b49}.category-total,.category-large-icon{background:#e3f1e7}.category-prompts-container{padding-top:27px}.category-prompt-card{border:1px solid #dce7df}.category-prompt-content h2{color:#172b25}.category-prompt-type{color:#166b49;background:#e6f3ea}.view-prompt-button{background:#166b49!important;border-radius:9px}.category-pagination{gap:10px;flex-wrap:wrap}.category-pagination button:hover:not(:disabled){border-color:#166b49;color:#166b49}

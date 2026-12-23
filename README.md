@@ -59,3 +59,14 @@ Search still uses bounded case-insensitive substring matching, so very large cat
 - Existing migration and Worker instructions: [AUTH-SETUP.md](AUTH-SETUP.md), [IMAGE-DELIVERY.md](IMAGE-DELIVERY.md), [MEDIA-MIGRATION.md](MEDIA-MIGRATION.md), [WORKER-UPLOAD.md](WORKER-UPLOAD.md).
 
 No live cloud credentials or services are required to run the included unit/HTTP tests. Live upload, email delivery, Mongo queries/indexes and deployment need staging validation. Telegram notifications now use the native HTTPS API with a bounded timeout; existing BOT_TOKEN and default channel are preserved. No repository-wide license has been chosen; the owner should select one if public reuse is intended.
+
+## Admin workspace
+
+Sign in with the configured administrator account and open `/admin`. The workspace contains:
+
+- **Overview:** database-backed account, verification, prompt, view and campaign totals. Metrics are current when loaded or refreshed and ad impressions/clicks are all-time recorded counts.
+- **Prompt library / Create prompt:** paginated search, media-type filtering, publish/edit/delete, existing R2 upload and original-image preservation, plus an optional existing media URL.
+- **Registered users:** searchable paginated email addresses, verification status and registration dates. The registered-account metric includes both verified accounts and initiated/pending signups; the configured administrator email is excluded. No passwords, hashes, tokens or session details are included.
+- **Ad control:** create and edit campaigns with an image URL or existing R2 upload, advertiser, destination, call-to-action, priority (1–10), optional schedule and enabled/paused state. Dates entered in the browser's local timezone are submitted as UTC instants. An enabled campaign is served only within its configured dates. Views, clicks and click rate are recorded using the existing engagement endpoints. Deleting a campaign removes its record and historical counts, not its media file.
+
+The new `/api/admin/overview`, `/api/admin/users` and `/api/admin/ads` routes require an authenticated admin session and return `Cache-Control: no-store`. Ad modifications use the existing Ad model and public ad delivery logic; no data migration or new credentials are required. User counts and ad delivery should be verified against a development or staging database before production rollout.

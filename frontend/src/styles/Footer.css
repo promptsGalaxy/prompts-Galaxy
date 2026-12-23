@@ -109,3 +109,5 @@
     align-items: center;
   }
 }
+.footer{margin-top:28px;border-top:1px solid #dfe7e2}.footer-brand h2{background:none;-webkit-text-fill-color:#173c2c;color:#173c2c;letter-spacing:-.035em;font-size:25px}.footer-brand span{color:#166b49;-webkit-text-fill-color:#166b49}.footer-brand p,.footer-links a{color:#566b60}.footer-links a:hover{color:#166b49;padding-left:0;text-decoration:underline}.socials a:hover{background:#166b49;color:#fff}.footer-container{gap:28px;padding:36px 22px}.footer-bottom{font-size:13px}
+@media(max-width:600px){.footer-container{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));text-align:left;gap:25px}.footer-brand{grid-column:1/-1}.footer-links{align-items:flex-start}.socials{justify-content:flex-start}}

@@ -1,5 +1,6 @@
 import { FaInstagram, FaTwitter, FaTelegram } from "react-icons/fa";
 
+import {Link} from "react-router-dom";
 import "../styles/Footer.css";
 
 const Footer = () => {
@@ -12,8 +13,7 @@ const Footer = () => {
           </h2>
 
           <p>
-            Discover high-quality AI image editing prompts for Men, Women,
-            Couples, Kids and more. Copy, create and inspire.
+            Discover AI image and video prompts for your next creative idea.
           </p>
 
           <div className="socials">
@@ -49,11 +49,12 @@ const Footer = () => {
         <div className="footer-links">
           <h3>Quick Links</h3>
 
-          <a href="/">Home</a>
-          <a href="/images">Images</a>
-          <a href="/videos">Videos</a>
-          <a href="/search">Search</a>
+          <Link to="/">Image prompts</Link>
+          <Link to="/videos">Video prompts</Link>
+          <Link to="/categories">Categories</Link>
+          <Link to="/saved">Saved prompts</Link>
         </div>
+        <div className="footer-links"><h3>Information</h3><Link to="/privacy-policy">Privacy policy</Link><Link to="/terms-of-service">Terms of service</Link><Link to="/data-deletion">Data deletion</Link></div>
       </div>
 
       <div className="footer-bottom">

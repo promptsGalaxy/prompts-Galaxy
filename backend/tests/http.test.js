@@ -18,6 +18,11 @@ test("HTTP routing, malformed input, admin protection and offline health",async 
   assert.equal((await request("/api/prompts",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).status,401);
   assert.equal((await request("/api/media/worker-ticket",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"})).status,401);
   assert.equal((await request("/api/saved")).status,401);
+  for(const [path,method] of [["/api/admin/overview","GET"],["/api/admin/users","GET"],["/api/admin/ads","GET"],["/api/admin/ads","POST"],["/api/admin/ads/0123456789abcdef01234567","PUT"],["/api/admin/ads/0123456789abcdef01234567/status","PUT"],["/api/admin/ads/0123456789abcdef01234567","DELETE"]]){
+    const response=await request(path,{method});
+    assert.equal(response.status,401);
+    assert.equal(response.headers.get("cache-control"),"no-store");
+  }
   assert.equal((await request("/something-unmapped")).status,404);
   assert.equal((await request("/api/prompts",{method:"POST",headers:{"Content-Type":"application/json"},body:"{"})).status,400);
 });

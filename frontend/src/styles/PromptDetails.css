@@ -75,3 +75,16 @@
     right: 10px;
   }
 }
+.prompt-detail-page{max-width:1350px;margin:0 auto;padding:clamp(18px,3vw,40px) clamp(14px,3vw,42px) 40px;color:#172b25}
+.detail-back{display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border:1px solid #d6e3d9;border-radius:9px;color:#28583f;background:#fff;margin-bottom:20px;font-size:14px;font-weight:650}
+.detail-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(18px,3vw,38px);align-items:start}
+.detail-visual,.detail-content{min-width:0;background:#fff;border:1px solid #dfe7e2;border-radius:18px;padding:clamp(15px,2.5vw,26px);box-shadow:0 4px 18px #153c2710}
+.detail-visual{position:sticky;top:92px}.detail-visual>img,.detail-visual>video,.detail-visual>iframe{width:100%;display:block;max-height:70vh;object-fit:contain;border-radius:12px;background:#eaf0eb;border:0}.detail-visual>iframe{aspect-ratio:16/9}
+.detail-actions{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.detail-actions button,.detail-actions .mvr-save{display:inline-flex;align-items:center;gap:7px;padding:10px 12px;background:#fff;border:1px solid #cbded1;border-radius:9px;color:#245b40;font-size:14px;font-weight:650;margin:0;min-height:43px}
+.detail-actions .mvr-save.is-saved{background:#176644;color:#fff}
+.detail-content h1{font-size:clamp(24px,3vw,34px);line-height:1.2;letter-spacing:-.035em;overflow-wrap:anywhere;margin-bottom:8px}.detail-content h2{font-size:20px;line-height:1.35;overflow-wrap:anywhere;margin:12px 0}
+.detail-content .detail-categories{background:#e7f3eb;color:#176744;border-radius:9px;font-size:14px}.detail-prompt-item{margin-top:24px;padding-top:12px;border-top:1px solid #e1e9e3}
+.detail-content .copy-btn{display:flex;width:100%;justify-content:center;margin-top:10px;background:#166b49;color:#fff;font:inherit;font-weight:650}
+.detail-content .detail-ad{margin-bottom:28px}
+@media(max-width:850px){.detail-layout{grid-template-columns:1fr}.detail-visual{position:static}.detail-visual>img,.detail-visual>video{max-height:68vh}}

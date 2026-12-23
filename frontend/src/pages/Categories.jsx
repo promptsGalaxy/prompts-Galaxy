@@ -201,6 +201,10 @@ export default function Categories() {
 ========================================================= */
 
   const getSectionCategories = (section) => {
+    if(section.id==="all-other"){
+      const known=new Set(CATEGORY_SECTIONS.flatMap(group=>group.categories.map(normalizeSlug)));
+      return filteredCategories.filter(category=>!known.has(normalizeSlug(category.slug)));
+    }
     return section.categories.map((slug) => getCategory(slug)).filter(Boolean);
   };
 
@@ -216,7 +220,7 @@ export default function Categories() {
 
       <section className="categories-hero">
         <div className="categories-hero-inner">
-          <span className="categories-badge">✨ MVR PROMPTS</span>
+
 
           <h1>Explore AI Prompt Categories</h1>
 
@@ -233,6 +237,7 @@ export default function Categories() {
             <input
               type="text"
               placeholder="Search categories..."
+              aria-label="Search categories"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
@@ -303,7 +308,7 @@ export default function Categories() {
 
         {!loading && !error && filteredCategories.length > 0 && (
           <div className="categories-sections">
-            {CATEGORY_SECTIONS.map((section) => {
+            {[...CATEGORY_SECTIONS,{id:"all-other",title:"More creative styles",categories:[]}].map((section) => {
               const sectionCategories = getSectionCategories(section);
 
               /*
@@ -372,7 +377,7 @@ export default function Categories() {
                           <div className="category-explore">
                             <span>Explore Prompts</span>
 
-                            <span className="category-arrow">→</span>
+
                           </div>
                         </Link>
                       );

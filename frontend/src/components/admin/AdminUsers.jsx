@@ -1,0 +1,13 @@
+import {useState} from "react";
+import {Users,MailCheck,Mail,RefreshCw} from "lucide-react";
+import useAdminData from "../../hooks/useAdminData";
+import {SectionHeading,Feedback,Empty,Loading,Pagination,SearchForm} from "./AdminShared";
+export default function AdminUsers(){
+  const [page,setPage]=useState(1),[q,setQ]=useState(""),[status,setStatus]=useState("all"),[revision,setRevision]=useState(0);
+  const {data,loading,error}=useAdminData("/api/admin/users?"+new URLSearchParams({page,q,status}),revision);
+  const refresh=()=>setRevision(r=>r+1);
+  return <><SectionHeading title="Registered users" description="View member email addresses and verification status. The administrator account is excluded."><button onClick={refresh}><RefreshCw size={17}/> Refresh</button></SectionHeading>
+    <div className="admin-metrics three">{[[Users,"Registered accounts",data?.registeredCount],[MailCheck,"Verified emails",data?.verifiedCount],[Mail,"Awaiting verification",data?data.registeredCount-data.verifiedCount:undefined]].map(([Icon,label,value])=><div className="admin-metric" key={label}><span className="admin-metric-icon purple"><Icon size={22}/></span><span className="admin-metric-label">{label}</span><strong>{value?.toLocaleString()??"—"}</strong></div>)}</div>
+    <section className="admin-card"><div className="admin-toolbar"><SearchForm placeholder="Search email address" maxLength={254} onSearch={value=>{setQ(value);setPage(1);}}/><label className="admin-filter">Verification<select value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="all">All users</option><option value="verified">Verified</option><option value="pending">Pending</option></select></label></div>
+    <Feedback error={error} retry={refresh}/>{loading?<Loading/>:data&&<><div className="admin-table-scroll"><table className="admin-table admin-user-table"><thead><tr><th>Email address</th><th>Verification</th><th>Registered on</th></tr></thead><tbody>{data.users.map(u=><tr key={u._id}><td data-label="Email"><div className="admin-user-cell"><span className="admin-user-avatar">{u.email[0]?.toUpperCase()}</span><span>{u.email}</span></div></td><td data-label="Verification"><span className={"admin-status "+(u.emailVerified?"live":"pending")}>{u.emailVerified?"Verified":"Pending"}</span></td><td data-label="Registered on">{u.createdAt?new Date(u.createdAt).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):"—"}</td></tr>)}</tbody></table></div>{!data.users.length&&<Empty>No users match the current filters.</Empty>}<p className="admin-muted">{data.total.toLocaleString()} matching accounts</p><Pagination page={page} totalPages={data.totalPages} onPage={setPage}/></>}</section></>;
+}

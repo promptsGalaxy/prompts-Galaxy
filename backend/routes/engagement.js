@@ -4,9 +4,7 @@ const Ad=require("../Ad");
 const {assertId}=require("../utils/validation");
 const {rateLimit,countWindow}=require("../middleware/rateLimit");
 const limit=rateLimit({scope:"engagement",limit:120,windowMs:60000});
-function activeAds(now=new Date()) {
-  return {active:true,$and:[{$or:[{startDate:null},{startDate:{$lte:now}}]},{$or:[{endDate:null},{endDate:{$gte:now}}]}]};
-}
+const {activeAds}=require("../services/adData");
 router.get("/api/ads",async(req,res)=>{
   const ads=await Ad.find(activeAds()).limit(100).lean();
   const weighted=ads.flatMap(ad=>Array(Math.max(1,Math.min(10,Math.floor(ad.priority||1)))).fill(ad));

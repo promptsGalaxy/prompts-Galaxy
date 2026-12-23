@@ -6,6 +6,8 @@ const {emailOf,validEmail,validPassword,adminEmail,equal,verify}=require("../ser
 const {issue,requestMail,completeAction,mailReply}=require("../services/accounts");
 const {requireAuth,requireAdmin}=require("../middleware/auth");
 const {rateLimit}=require("../middleware/rateLimit");
+const {integer,HttpError}=require("../utils/validation");
+const {searchFilter}=require("../services/promptQueries");
 const authLimit=rateLimit({scope:"auth",limit:30,windowMs:900000});
 const accountLimit=rateLimit({scope:"account",limit:10,windowMs:900000,key:req=>emailOf(req.body?.email)||req.ip});
 const router=require("express").Router();
@@ -56,8 +58,13 @@ const router=require("express").Router();
     res.json({saved:false});
   });
   router.get("/api/admin/prompts",requireAdmin,async(req,res)=>{
-    const page=Math.max(1,Math.min(10000,parseInt(req.query.page,10)||1)), limit=24;
-    const [prompts,total]=await Promise.all([Prompt.find().sort({createdAt:-1,_id:-1}).skip((page-1)*limit).limit(limit).lean(),Prompt.countDocuments()]);
+    const page=integer(req.query.page,1,10000),limit=24;
+    const filter=searchFilter(req.query.q??"");
+    if(req.query.mediaType!==undefined&&req.query.mediaType!=="all"){
+      if(!["image","video"].includes(req.query.mediaType))throw new HttpError(400,"Invalid media type");
+      filter.mediaType=req.query.mediaType;
+    }
+    const [prompts,total]=await Promise.all([Prompt.find(filter).sort({createdAt:-1,_id:-1}).skip((page-1)*limit).limit(limit).lean(),Prompt.countDocuments(filter)]);
     res.set("Cache-Control","no-store").json({prompts,page,total,totalPages:Math.max(1,Math.ceil(total/limit))});
   });
 module.exports=router;

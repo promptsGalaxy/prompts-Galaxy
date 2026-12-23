@@ -16,7 +16,7 @@ function createApp(){
   app.use(cors({origin:origins,allowedHeaders:["Content-Type","Authorization"],methods:["GET","POST","PUT","DELETE","OPTIONS"]}));
   app.use(express.json({limit:"1mb"}));
   app.get("/health",(req,res)=>{const ready=mongoose.connection.readyState===1;res.status(ready?200:503).json({status:ready?"ok":"unavailable"});});
-  for(const route of ["accounts","media","prompts","engagement","sitemap"])app.use(require("./routes/"+route));
+  for(const route of ["admin","accounts","media","prompts","engagement","sitemap"])app.use(require("./routes/"+route));
   app.use((req,res)=>res.status(404).json({message:"Route not found"}));
   app.use((error,req,res,next)=>{if(res.headersSent)return next(error);return handleError(res,error);});
   return app;

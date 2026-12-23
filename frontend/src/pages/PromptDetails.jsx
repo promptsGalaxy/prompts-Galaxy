@@ -171,99 +171,21 @@ function PromptDetails() {
           })}
         </script>
       </Helmet>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          marginBottom: 10,
-        }}
-      >
-        <br />
-        <button
-          onClick={() => navigate(window.history.state?.idx > 0 ? -1 : "/")}
-          style={{
-            display: "flex",
-            alignItems: "center",
-
-            gap: 8,
-            padding: "10px 16px",
-            borderRadius: 10,
-            border: "none",
-            cursor: "pointer",
-          }}
-        >
-          <X size={24} />
-          Close
-        </button>
-      </div>
-
-      <div
-        style={{
-          maxWidth: "900px",
-          margin: "40px auto",
-          padding: "20px",
-        }}
-      >
-        {prompt.mediaType === "image" ? (
-          <AdaptiveImage
-            item={prompt}
-            detail
-            alt={prompt.Prompt}
-            style={{
-              width: "100%",
-              borderRadius: "12px",
-            }}
-          />
-        ) : isCloudinaryPlayerUrl(prompt.mediaUrl) ? (
-          <iframe src={prompt.mediaUrl} title="Prompt video"
-            allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen
-            style={{ width: "100%", aspectRatio: "16 / 9", border: "none", borderRadius: "12px" }} />
-        ) : (
-          <video controls playsInline preload="metadata" src={prompt.mediaUrl}
-            style={{ width: "100%", borderRadius: "12px" }} />
-        )}
-
-        <div
-          style={{
-            display: "flex",
-            gap: 10,
-          }}
-        >
-          <button
-            onClick={sharePrompt}
-            style={{
-              padding: 10,
-              borderRadius: 10,
-              border: "none",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              marginTop: 15,
-            }}
-          >
-            <Share2 size={20} />
-            Share
-          </button>
-
-          <button
-            onClick={downloadImage}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "12px 20px",
-              borderRadius: 10,
-              cursor: "pointer",
-              marginTop: 15,
-            }}
-          >
-            <Download size={18} />
-            {prompt.mediaType === "video" ? "Download video" : "Download image"}
-          </button>
-        </div>
-        <SaveButton id={prompt._id} />
+      <main className="prompt-detail-page">
+        <button className="detail-back" onClick={() => navigate(window.history.state?.idx > 0 ? -1 : "/")}><X size={18}/> Back to prompts</button>
+        <div className="detail-layout">
+          <div className="detail-visual">
+            {prompt.mediaType === "image" ? <AdaptiveImage item={prompt} detail alt={prompt.description||primaryPromptText.slice(0,100)}/> : isCloudinaryPlayerUrl(prompt.mediaUrl) ? (
+              <iframe src={prompt.mediaUrl} title="Prompt video" allow="autoplay; fullscreen; encrypted-media; picture-in-picture" allowFullScreen/>
+            ) : <video controls playsInline preload="metadata" src={prompt.mediaUrl}/>}
+            <div className="detail-actions">
+              <button onClick={sharePrompt}><Share2 size={19}/> Share</button>
+              <button onClick={downloadImage}><Download size={19}/> {prompt.mediaType === "video" ? "Download video" : "Download image"}</button>
+              <SaveButton id={prompt._id}/>
+            </div>
+          </div>
+          <div className="detail-content">
+            <h1>{promptItems[0]?.title||"AI "+(prompt.mediaType==="video"?"video":"image")+" prompt"}</h1>
         <div className="detail-categories">
           <p>{Array.isArray(prompt.Category)?prompt.Category.join(" · "):prompt.Category}</p>
         </div>
@@ -277,10 +199,10 @@ function PromptDetails() {
         )}
 
         {promptItems.length > 0 ? promptItems.map((item, index) => (
-          <section key={index} style={{ marginTop: 24 }}>
-            {item.title?.trim() ? <h2>{item.title}</h2> : null}
+          <section key={index} className="detail-prompt-item">
+            <h2>{item.title?.trim()||"Prompt "+(index+1)}</h2>
             <div style={{
-              background: "#f5f5f5",
+              background: "#f3f7f4",
               padding: 20,
               borderRadius: 12,
               lineHeight: 1.7,
@@ -377,7 +299,9 @@ function PromptDetails() {
           <br />
           <br />
         </div>
-      </div>
+          </div>
+        </div>
+      </main>
     </>
   );
 }

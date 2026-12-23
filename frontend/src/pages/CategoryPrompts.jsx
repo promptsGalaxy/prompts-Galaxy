@@ -186,7 +186,7 @@ export default function CategoryPrompts() {
                       to={`/prompt/${prompt.slug || prompt._id}`}
                       className="view-prompt-button"
                     >
-                      View Prompt →
+                      View prompt
                     </Link>
                   </div>
                 </article>
@@ -203,7 +203,7 @@ export default function CategoryPrompts() {
                     setPage((previous) => Math.max(previous - 1, 1))
                   }
                 >
-                  ← Previous
+                  Previous
                 </button>
 
                 <span>
@@ -216,7 +216,7 @@ export default function CategoryPrompts() {
                     setPage((previous) => Math.min(previous + 1, totalPages))
                   }
                 >
-                  Next →
+                  Next
                 </button>
               </div>
             )}
