@@ -45,7 +45,11 @@ Secrets must remain server-side; frontend variables beginning with `VITE_` are p
 - Trending sorts by all-time views rather than random sampling. It is not a recent-period trending chart.
 - View/click endpoints return `{success,counted}`; a shared IP and item are counted at most once per fixed five-minute window, best-effort. The scheme is not fraud-proof and may undercount shared networks. Raw IP addresses are not stored; configure a random `RATE_LIMIT_SECRET` for keyed hashing. MongoDB TTL removes expired counters asynchronously.
 - `GET /api/saved/:id` checks a single saved prompt without loading the entire collection.
-- `GET /health` returns 503 until MongoDB is connected. Admin sessions issued before this release need fresh login. Configure `ADMIN_SESSION_SECRET` or the existing Worker secret to invalidate sessions on password rotation; otherwise increment `ADMIN_SESSION_VERSION` manually.
+- `GET /health` returns 503 unless MongoDB is connected and responds to a bounded real ping (2 seconds). Monitor this endpoint and separately `/api/feed?mediaType=image&limit=1` to check an uncached database query.
+- The default first page of public image/video feeds uses a 30-second, per-process cache with concurrent read coalescing. Create/edit/delete prompt operations invalidate it; filtered and paginated reads bypass it. No error responses are cached; view counts may lag by up to 30 seconds.
+- Frontend requests time out after 30 seconds. Public prompt/search/ad GET requests retry once after a short jittered delay on transient network errors or HTTP 408/500/502/503/504, but not on cancellations, authorization errors or rate limits. Mutating and authenticated requests are never automatically retried.
+- Slow requests (at least one second), aborted requests and server errors log the route template, request ID, status, duration and safe error identifiers without request bodies, tokens, IPs or query parameters. The response includes an `X-Request-Id` for troubleshooting.
+- Admin sessions issued before this release need fresh login. Configure `ADMIN_SESSION_SECRET` or the existing Worker secret to invalidate sessions on password rotation; otherwise increment `ADMIN_SESSION_VERSION` manually.
 
 Search still uses bounded case-insensitive substring matching, so very large catalogs may need a dedicated search index/service. Production database indexes will be built by Mongoose; check load and disk use on staging first.
 

@@ -2,7 +2,7 @@ const Prompt=require("../Prompt");
 const sendTelegramPost=require("../telegram");
 const {generateSlug,normalizePromptFields,normalizeImageVariants}=require("../services/promptData");
 const {validatePrompt,handleError,assertId}=require("../utils/validation");
-const {invalidateCategories}=require("../services/promptQueries");
+const {invalidatePromptCaches}=require("../services/promptQueries");
 async function createPrompt(req, res) {
   try {
     req.body = validatePrompt(req.body);
@@ -11,7 +11,7 @@ async function createPrompt(req, res) {
     req.body.slug = await generateSlug(req.body.Prompt || "video-prompt");
 
     const prompt = await Prompt.create(req.body);
-    invalidateCategories();
+    invalidatePromptCaches();
 
     /* Telegram */
 
@@ -60,7 +60,7 @@ async function updatePrompt(req, res) {
       });
     }
 
-    invalidateCategories();
+    invalidatePromptCaches();
     res.json(updatedPrompt);
   } catch (err) {
     return handleError(res, err);
@@ -82,7 +82,7 @@ async function deletePrompt(req, res) {
       });
     }
 
-    invalidateCategories();
+    invalidatePromptCaches();
     res.json({
       success: true,
       message: "Deleted Successfully",

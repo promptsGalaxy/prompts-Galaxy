@@ -6,7 +6,7 @@ const {rateLimit,countWindow}=require("../middleware/rateLimit");
 const limit=rateLimit({scope:"engagement",limit:120,windowMs:60000});
 const {activeAds}=require("../services/adData");
 router.get("/api/ads",async(req,res)=>{
-  const ads=await Ad.find(activeAds()).limit(100).lean();
+  const ads=await Ad.find(activeAds()).limit(100).lean().maxTimeMS(5000);
   const weighted=ads.flatMap(ad=>Array(Math.max(1,Math.min(10,Math.floor(ad.priority||1)))).fill(ad));
   for(let i=weighted.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[weighted[i],weighted[j]]=[weighted[j],weighted[i]];}
   res.json(weighted);

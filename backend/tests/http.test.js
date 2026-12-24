@@ -9,6 +9,9 @@ test("HTTP routing, malformed input, admin protection and offline health",async 
   const request=(path,options)=>fetch(base+path,options);
   const health=await request("/health");
   assert.equal(health.status,503);
+  assert.deepEqual(await health.json(),{status:"unavailable"});
+  assert.equal(health.headers.get("cache-control"),"no-store");
+  assert.match(health.headers.get("x-request-id"),/^[0-9a-f-]{36}$/);
   assert.equal(health.headers.get("x-content-type-options"),"nosniff");
   assert.equal(health.headers.get("x-powered-by"),null);
   const invalid=await request("/api/prompts/not-an-id");

@@ -1,3 +1,4 @@
+const {errorMetadata}=require("./requestDiagnostics");
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
@@ -69,7 +70,12 @@ function handleError(res, error) {
   if (error.name === "ValidationError" || error.name === "CastError") return res.status(400).json({message:"Invalid data"});
   if (error.status === 413) return res.status(413).json({message:"Request too large"});
   if (error.status === 400) return res.status(400).json({message:"Invalid request"});
-  console.error("API request failed:", error.name || "Error");
+  const metadata=errorMetadata(error);
+  if(res.locals)res.locals.apiError=metadata;
+  else console.error("API request failed",metadata);
+  // Temporary database outages/timeouts are retryable, not permanent failures.
+  const databaseUnavailable=["MongoServerSelectionError","MongoNetworkError","MongoNetworkTimeoutError","MongooseServerSelectionError","MongoOperationTimeoutError"].includes(metadata.name);
+  if(databaseUnavailable || metadata.code===50) return res.status(503).json({message:"Service temporarily unavailable. Please try again."});
   return res.status(500).json({message:"Request failed. Please try again."});
 }
 module.exports={HttpError,isId,assertId,bounded,integer,escapeRegex,categorySlug,validatePrompt,handleError};

@@ -1,8 +1,10 @@
 const Prompt = require("../Prompt");
+const {createFeedCache}=require("./feedCache");
 const {bounded,integer,assertId,escapeRegex,categorySlug,HttpError} = require("../utils/validation");
 const cardFields = "_id slug Category mediaType mediaUrl imageVariants Prompt description views";
 let categoryCache;
-function invalidateCategories(){categoryCache=undefined;}
+const publicFeedCache=createFeedCache();
+function invalidatePromptCaches(){categoryCache=undefined;publicFeedCache.clear();}
 async function categories(){
   if(categoryCache && categoryCache.expires > Date.now()) return categoryCache.data;
   const rows = await Prompt.aggregate([
@@ -46,4 +48,7 @@ async function page(filter,query,{defaultLimit=24,maxLimit=50}={}){
   const prompts=results.slice(0,limit);
   return {prompts,nextCursor:results.length>limit?String(prompts.at(-1)._id):null};
 }
-module.exports={cardFields,categories,invalidateCategories,searchFilter,feedFilter,page};
+function publicFeed(query){
+  return publicFeedCache.get(query,async()=>page(await feedFilter(query),query));
+}
+module.exports={cardFields,categories,invalidatePromptCaches,searchFilter,feedFilter,page,publicFeed};

@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from "react";
-import API from "../api";
+import {getPublicWithRetry} from "../api";
 
 export default function usePromptFeed(endpoint, key, value) {
   const [items,setItems]=useState([]);
@@ -14,12 +14,17 @@ export default function usePromptFeed(endpoint, key, value) {
     setLoading(true);setError("");
     try {
       const params={[key]:value,limit:24,...(before?{before}:{})};
-      const {data}=await API.get(endpoint,{params,signal:controller.signal});
+      const {data}=await getPublicWithRetry(endpoint,{params,signal:controller.signal});
       if(controller.signal.aborted)return;
       setItems(previous=>before?[...new Map([...previous,...data.prompts].map(item=>[item._id,item])).values()]:data.prompts);
       setCursor(data.nextCursor);
     }catch(error){
-      if(!controller.signal.aborted)setError(error.response?.status===429?"Too many requests. Please wait a moment.":"Could not load prompts. Please try again.");
+      if(!controller.signal.aborted){
+        const status=error.response?.status;
+        const connectionError=["ERR_NETWORK","ECONNABORTED","ETIMEDOUT"].includes(error.code);
+        setError(status===429?"Too many requests. Please wait a moment.":connectionError?"Connection interrupted. Check your internet connection and try again.":"Could not load prompts. Please try again.");
+        console.warn("Public feed request failed", {endpoint,status,code:error.code,requestId:error.response?.headers?.["x-request-id"]});
+      }
     }finally{
       if(!controller.signal.aborted)setLoading(false);
     }
