@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState} from "react";
 import {Link,useNavigate} from "react-router-dom";
-import API from "../api";
+import {getPublicWithRetry} from "../api";
 import AdaptiveImage from "./AdaptiveImage";
 import "../styles/SearchOverlay.css";
 
@@ -27,7 +27,7 @@ export default function SearchOverlay({close}){
     const controller=new AbortController();
     const timer=setTimeout(async()=>{
       try{
-        const {data}=await API.get("/api/search",{params:{q:query,limit:12},signal:controller.signal});
+        const {data}=await getPublicWithRetry("/api/search",{params:{q:query,limit:12},signal:controller.signal});
         if(!controller.signal.aborted){setPosts(data);setStatus(data.length?"":"No results found.");}
       }catch{if(!controller.signal.aborted)setStatus("Search unavailable. Try again.");}
     },350);

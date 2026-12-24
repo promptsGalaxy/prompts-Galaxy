@@ -49,7 +49,7 @@ async function updatePrompt(req, res) {
       req.params.id,
       req.body,
       {
-        new: true,
+        returnDocument:"after",
         runValidators: true,
       },
     );

@@ -15,10 +15,15 @@ function record(Model,field,scope,windowMs) {
   return async(req,res)=>{
     const id=assertId(req.params.id);
     const filter={_id:id,...(Model===Ad?activeAds():{})};
-    if(!await Model.exists(filter))return res.status(404).json({message:"Item not found"});
     const bucket=await countWindow(scope,req.ip+":"+id,windowMs);
-    if(bucket.count===1)await Model.updateOne(filter,{$inc:{[field]:1}},{timestamps:false});
-    res.json({success:true,counted:bucket.count===1});
+    if(bucket.count===1){
+      const result=await Model.updateOne(filter,{$inc:{[field]:1}},{timestamps:false,maxTimeMS:5000});
+      if(!result.matchedCount)return res.status(404).json({message:"Item not found"});
+      return res.json({success:true,counted:true});
+    }
+    // Preserve the 404 contract for deleted or expired records, even when deduplicated.
+    if(!await Model.exists(filter,{maxTimeMS:5000}))return res.status(404).json({message:"Item not found"});
+    res.json({success:true,counted:false});
   };
 }
 router.post("/api/prompts/:id/view",limit,record(Prompt,"views","prompt-view",300000));

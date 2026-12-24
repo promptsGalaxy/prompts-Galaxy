@@ -7,9 +7,10 @@ const {createPrompt,updatePrompt,deletePrompt}=require("../controllers/promptAdm
 const {bounded,integer,assertId,categorySlug,isId}=require("../utils/validation");
 const {cardFields,categories,searchFilter,feedFilter,page,publicFeed}=require("../services/promptQueries");
 const searchLimit=rateLimit({scope:"search",limit:90,windowMs:60000});
-router.get("/api/feed",async(req,res)=>res.json(await publicFeed(req.query)));
-router.get("/api/prompts",async(req,res)=>res.json((await page(await feedFilter(req.query),req.query,{defaultLimit:50})).prompts));
-router.get("/api/click",async(req,res)=>res.json(await Click.findOne().lean()));
+const limitFeedSearch=(req,res,next)=>req.query.search===undefined?next():searchLimit(req,res,next);
+router.get("/api/feed",limitFeedSearch,async(req,res)=>res.json(await publicFeed(req.query)));
+router.get("/api/prompts",limitFeedSearch,async(req,res)=>res.json((await page(await feedFilter(req.query),req.query,{defaultLimit:50})).prompts));
+router.get("/api/click",async(req,res)=>res.json(await Click.findOne({},null,{maxTimeMS:5000}).lean()));
 router.get("/api/categories",async(req,res)=>res.json((await categories()).map(({name,count,slug})=>({name,count,slug}))));
 router.get("/api/prompts/category/:category",async(req,res)=>{
   const slug=categorySlug(bounded(req.params.category,120,"Category"));
@@ -33,12 +34,12 @@ router.get("/api/search",searchLimit,async(req,res)=>{
 router.get("/api/trending",async(req,res)=>res.json(await Prompt.find().select(cardFields).sort({views:-1,_id:-1}).limit(50).lean().maxTimeMS(5000)));
 router.get("/api/prompts/slug/:slug",async(req,res)=>{
   const slug=bounded(req.params.slug,1500,"Slug");
-  const prompt=await Prompt.findOne(isId(slug)?{$or:[{slug},{_id:slug}]}:{slug}).lean();
+  const prompt=await Prompt.findOne(isId(slug)?{$or:[{slug},{_id:slug}]}:{slug},null,{maxTimeMS:5000}).lean();
   if(!prompt)return res.status(404).json({message:"Prompt not found"});
   res.json(prompt);
 });
 router.get("/api/prompts/:id",async(req,res)=>{
-  const prompt=await Prompt.findById(assertId(req.params.id)).lean();
+  const prompt=await Prompt.findById(assertId(req.params.id),null,{maxTimeMS:5000}).lean();
   if(!prompt)return res.status(404).json({message:"Prompt not found"});
   res.json(prompt);
 });

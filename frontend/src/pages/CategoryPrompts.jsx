@@ -5,7 +5,7 @@ import { Link, useParams } from "react-router-dom";
 import "../styles/CategoryPrompts.css";
 import AdaptiveImage from "../components/AdaptiveImage";
 
-import API from "../api";
+import {getPublicWithRetry} from "../api";
 import {Helmet} from "react-helmet-async";
 
 const categoryIcons = {
@@ -48,7 +48,7 @@ export default function CategoryPrompts() {
     setLoading(true);
     setError("");
     window.scrollTo(0,0);
-    API.get(`/api/prompts/category/${encodeURIComponent(slug)}`,{params:{page,limit:24},signal:controller.signal})
+    getPublicWithRetry(`/api/prompts/category/${encodeURIComponent(slug)}`,{params:{page,limit:24},signal:controller.signal})
       .then(({data})=>{
         if(controller.signal.aborted)return;
         setPrompts(data.prompts||[]);

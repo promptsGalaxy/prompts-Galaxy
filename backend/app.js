@@ -9,8 +9,11 @@ function createApp(){
   const app=express();
   app.disable("x-powered-by");
   app.use(requestDiagnostics);
-  const hops=Number(process.env.TRUST_PROXY_HOPS||0);
-  if(Number.isSafeInteger(hops)&&hops>0&&hops<=5)app.set("trust proxy",hops);
+  const configuredHops=process.env.TRUST_PROXY_HOPS;
+  const hops=Number(configuredHops||0);
+  if(/^[0-5]$/.test(configuredHops??"0")&&hops>0)app.set("trust proxy",hops);
+  else if(configuredHops&&configuredHops!=="0")console.warn("Invalid TRUST_PROXY_HOPS; forwarded client addresses are not trusted.");
+  else if(process.env.RENDER==="true")console.warn("TRUST_PROXY_HOPS is 0 on Render; verify proxy topology before enabling forwarded client addresses.");
   app.use((req,res,next)=>{
     res.set({"X-Content-Type-Options":"nosniff","X-Frame-Options":"DENY","Referrer-Policy":"strict-origin-when-cross-origin"});
     next();

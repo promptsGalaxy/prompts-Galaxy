@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import API from "../api";
+import API,{getPublicWithRetry} from "../api";
 import { Copy, Share2, Download, X, Check } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
@@ -34,7 +34,7 @@ function PromptDetails() {
     setCopiedPromptIndex(-1);
     setSelectedAd(null);
     window.scrollTo(0, 0);
-    API.get(`/api/prompts/slug/${encodeURIComponent(slug)}`, {signal:controller.signal})
+    getPublicWithRetry(`/api/prompts/slug/${encodeURIComponent(slug)}`, {signal:controller.signal})
       .then(({data})=>{
         if(controller.signal.aborted)return;
         setPrompt(data);
@@ -42,7 +42,7 @@ function PromptDetails() {
       })
       .catch(error=>{if(!controller.signal.aborted)setError(error.response?.status===404?"Prompt not found.":"Could not load this prompt.");})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
-    API.get("/api/ads",{signal:controller.signal}).then(({data})=>{
+    getPublicWithRetry("/api/ads",{signal:controller.signal}).then(({data})=>{
       if(!controller.signal.aborted && Array.isArray(data) && data.length)setSelectedAd(data[0]);
     }).catch(()=>{});
     return()=>controller.abort();

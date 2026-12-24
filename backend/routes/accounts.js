@@ -9,6 +9,7 @@ const {requireAuth,requireAdmin}=require("../middleware/auth");
 const {rateLimit}=require("../middleware/rateLimit");
 const {integer,HttpError}=require("../utils/validation");
 const {searchFilter}=require("../services/promptQueries");
+const {savedPage}=require("../services/savedPrompts");
 const authLimit=rateLimit({scope:"auth",limit:30,windowMs:900000});
 const accountLimit=rateLimit({scope:"account",limit:10,windowMs:900000,key:req=>emailOf(req.body?.email)||req.ip});
 const router=require("express").Router();
@@ -46,7 +47,7 @@ const router=require("express").Router();
     if(email===adminEmail()){
       const secret=process.env.ADMIN_PASSWORD;
       if(!validPassword(secret)||!equal(password,secret))return res.status(401).json({message:"Invalid email or password"});
-      const user=await User.findOneAndUpdate({email},{$setOnInsert:{email}}, {upsert:true,new:true,setDefaultsOnInsert:true});
+      const user=await User.findOneAndUpdate({email},{$setOnInsert:{email}}, {upsert:true,returnDocument:"after",setDefaultsOnInsert:true});
       return issue(user,"admin",res);
     }
     const user=await User.findOne({email}).select("+passwordHash");
@@ -56,16 +57,20 @@ const router=require("express").Router();
   });
   router.get("/api/auth/me",requireAuth,(req,res)=>res.set("Cache-Control","no-store").json({email:req.auth.email,role:req.auth.role}));
   router.post("/api/auth/logout",requireAuth,async(req,res)=>{await Session.deleteOne({tokenHash:req.sessionHash});res.json({success:true});});
+  router.use("/api/saved",(req,res,next)=>{res.set("Cache-Control","no-store");next();});
+  // Preserve the legacy array shape for older clients, with a bounded first page.
   router.get("/api/saved",requireAuth,async(req,res)=>{
-    const user=await User.findById(req.auth.id).populate("saved").lean();
-    res.set("Cache-Control","no-store").json((user?.saved||[]).filter(Boolean));
+    res.json((await savedPage(req.auth.id,{page:"1",limit:"50"})).prompts);
+  });
+  router.get("/api/saved/page",requireAuth,async(req,res)=>{
+    res.json(await savedPage(req.auth.id,req.query));
   });
   router.get("/api/saved/:id",requireAuth,async(req,res)=>{
     if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({message:"Invalid ID"});
-    res.set("Cache-Control","no-store").json({saved:Boolean(await User.exists({_id:req.auth.id,saved:req.params.id}))});
+    res.set("Cache-Control","no-store").json({saved:Boolean(await User.exists({_id:req.auth.id,saved:req.params.id},{maxTimeMS:5000}))});
   });
   router.put("/api/saved/:id",requireAuth,async(req,res)=>{
-    if(!mongoose.isValidObjectId(req.params.id)||!await Prompt.exists({_id:req.params.id}))return res.status(404).json({message:"Prompt not found"});
+    if(!mongoose.isValidObjectId(req.params.id)||!await Prompt.exists({_id:req.params.id},{maxTimeMS:5000}))return res.status(404).json({message:"Prompt not found"});
     await User.updateOne({_id:req.auth.id},{$addToSet:{saved:req.params.id}});
     res.json({saved:true});
   });
@@ -81,7 +86,7 @@ const router=require("express").Router();
       if(!["image","video"].includes(req.query.mediaType))throw new HttpError(400,"Invalid media type");
       filter.mediaType=req.query.mediaType;
     }
-    const [prompts,total]=await Promise.all([Prompt.find(filter).sort({createdAt:-1,_id:-1}).skip((page-1)*limit).limit(limit).lean(),Prompt.countDocuments(filter)]);
+    const [prompts,total]=await Promise.all([Prompt.find(filter,null,{maxTimeMS:5000}).sort({createdAt:-1,_id:-1}).skip((page-1)*limit).limit(limit).lean(),Prompt.countDocuments(filter,{maxTimeMS:5000})]);
     res.set("Cache-Control","no-store").json({prompts,page,total,totalPages:Math.max(1,Math.ceil(total/limit))});
   });
 module.exports=router;

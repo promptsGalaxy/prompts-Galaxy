@@ -39,14 +39,14 @@ async function startRegistration(email,password,config){
   const now=new Date(),code=generateCode();
   const user=await User.findOneAndUpdate({email,emailVerified:{$ne:true},$or:cooldown(now)},
     {$set:{signupChallengeHash:hash(challenge),signupPasswordHash:digest,signupChallengeExpires:new Date(now.getTime()+CHALLENGE_MS),...codeUpdate(challenge,code,now)},
-      $unset:{actionHash:1,actionPurpose:1,actionExpires:1}},{new:true});
+      $unset:{actionHash:1,actionPurpose:1,actionExpires:1}},{returnDocument:"after"});
   if(user)await deliver(user,challenge,code,config);
   return response;
 }
 async function resendRegistration(email,challenge,config){
   if(email===adminEmail())throw new HttpError(400,"This signup session is invalid or expired. Start signup again.");
   const now=new Date(),code=generateCode(),filter=pending(email,challenge,now);
-  const user=await User.findOneAndUpdate({...filter,$or:cooldown(now)},{$set:{...codeUpdate(challenge,code,now),signupChallengeExpires:new Date(now.getTime()+CHALLENGE_MS)}},{new:true});
+  const user=await User.findOneAndUpdate({...filter,$or:cooldown(now)},{$set:{...codeUpdate(challenge,code,now),signupChallengeExpires:new Date(now.getTime()+CHALLENGE_MS)}},{returnDocument:"after"});
   if(!user){
     if(await User.exists(filter))throw new HttpError(429,"Please wait at least one minute before requesting another code.");
     throw new HttpError(400,"This signup session is invalid or expired. Start signup again or log in if you already have an account.");
@@ -70,7 +70,7 @@ async function verifyRegistration(email,challenge,code,res){
   const fresh=new Date();
   const user=await User.findOneAndUpdate({...match,signupChallengeExpires:{$gt:fresh},signupOtpExpires:{$gt:fresh},signupPasswordHash:candidate.signupPasswordHash},
     {$set:{emailVerified:true,passwordHash:candidate.signupPasswordHash},$inc:{sessionVersion:1},
-      $unset:{...signupFields,actionHash:1,actionPurpose:1,actionExpires:1,lastMailAt:1}},{new:true});
+      $unset:{...signupFields,actionHash:1,actionPurpose:1,actionExpires:1,lastMailAt:1}},{returnDocument:"after"});
   if(!user)throw invalid(); // another request consumed or replaced the code
   return issue(user,"user",res);
 }

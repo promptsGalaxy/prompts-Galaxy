@@ -56,11 +56,11 @@ async function setEmailProvider(provider){
   const filter={_id:SETTINGS_ID},update={$set:{provider}};
   let saved;
   try{
-    saved=await EmailSettings.findOneAndUpdate(filter,update,{upsert:true,new:true,runValidators:true});
+    saved=await EmailSettings.findOneAndUpdate(filter,update,{upsert:true,returnDocument:"after",runValidators:true});
   }catch(error){
     // Concurrent first-time settings writes may contend for the same fixed _id.
     if(error.code!==11000)throw error;
-    saved=await EmailSettings.findOneAndUpdate(filter,update,{new:true,runValidators:true});
+    saved=await EmailSettings.findOneAndUpdate(filter,update,{returnDocument:"after",runValidators:true});
   }
   if(!saved)throw new Error("Could not save email provider");
   return settingsResponse(saved.provider);

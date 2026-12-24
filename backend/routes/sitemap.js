@@ -35,7 +35,7 @@ router.get("/sitemap.xml", async (req, res) => {
       priority: 0.9,
     });
 
-    const categories = await Prompt.distinct("Category");
+    const categories = await Prompt.distinct("Category").maxTimeMS(5000);
 
     categories.forEach((category) => {
       if (!category) return;
@@ -57,7 +57,7 @@ router.get("/sitemap.xml", async (req, res) => {
 
     /* PROMPTS */
 
-    const prompts = Prompt.find({}, "slug updatedAt").lean().cursor();
+    const prompts = Prompt.find({}, "slug updatedAt",{maxTimeMS:10000}).lean().cursor();
 
     for await (const prompt of prompts) {
       if (prompt.slug) {

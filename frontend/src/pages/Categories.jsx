@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 
 import "../styles/Categories.css";
 
-import API from "../api";
+import {getPublicWithRetry} from "../api";
 
 /* =========================================================
    NORMALIZE SLUG
@@ -158,7 +158,7 @@ export default function Categories() {
   const fetchCategories=()=>{setLoading(true);setError("");setRevision(v=>v+1);};
   useEffect(()=>{
     const controller=new AbortController();
-    API.get("/api/categories",{signal:controller.signal})
+    getPublicWithRetry("/api/categories",{signal:controller.signal})
       .then(({data})=>{if(!controller.signal.aborted)setCategories(Array.isArray(data)?data:[]);})
       .catch(()=>{if(!controller.signal.aborted)setError("Unable to load categories.");})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});

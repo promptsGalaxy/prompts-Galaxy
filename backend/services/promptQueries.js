@@ -5,8 +5,7 @@ const cardFields = "_id slug Category mediaType mediaUrl imageVariants Prompt de
 let categoryCache;
 const publicFeedCache=createFeedCache();
 function invalidatePromptCaches(){categoryCache=undefined;publicFeedCache.clear();}
-async function categories(){
-  if(categoryCache && categoryCache.expires > Date.now()) return categoryCache.data;
+async function buildCategories(){
   const rows = await Prompt.aggregate([
     {$unwind:"$Category"},{$match:{Category:{$type:"string",$ne:""}}},
     {$group:{_id:"$Category",count:{$sum:1}}}
@@ -19,8 +18,25 @@ async function categories(){
     entry.count+=row.count; entry.values.push(row._id); map.set(slug,entry);
   }
   const data=[...map.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));
-  categoryCache={data,expires:Date.now()+60000};
   return data;
+}
+function categories(){
+  if(categoryCache?.pending)return categoryCache.pending;
+  if(categoryCache&&categoryCache.expires>Date.now())return Promise.resolve(categoryCache.data);
+  const entry={};
+  entry.pending=buildCategories().then(data=>{
+    if(categoryCache===entry){
+      entry.data=data;
+      entry.expires=Date.now()+60000;
+      delete entry.pending;
+    }
+    return data;
+  },error=>{
+    if(categoryCache===entry)categoryCache=undefined;
+    throw error;
+  });
+  categoryCache=entry;
+  return entry.pending;
 }
 function searchFilter(value){
   const text=bounded(value,120,"Search");

@@ -22,7 +22,7 @@ async function requestMail(email,purpose,create=false,mailConfig){
   const filter={email,emailVerified:purpose==="verify"?{$ne:true}:true,
     $or:[{lastMailAt:{$exists:false}},{lastMailAt:{$lte:new Date(now.getTime()-60000)}}]};
   const user=await User.findOneAndUpdate(filter,{$set:{actionHash,actionPurpose:purpose,
-    actionExpires:new Date(now.getTime()+(purpose==="verify"?86400000:1800000)),lastMailAt:now}},{new:true});
+    actionExpires:new Date(now.getTime()+(purpose==="verify"?86400000:1800000)),lastMailAt:now}},{returnDocument:"after"});
   if(!user)return;
   try{await sendAccountMail(email,token,purpose,mailConfig);}
   catch(e){
@@ -40,7 +40,7 @@ async function completeAction(req,res,purpose){
   const passwordDigest=await passwordHash(password);
   match.actionExpires={$gt:new Date()};
   const user=await User.findOneAndUpdate(match,{$set:{passwordHash:passwordDigest,emailVerified:true},
-    $inc:{sessionVersion:1},$unset:{actionHash:1,actionPurpose:1,actionExpires:1,lastMailAt:1,...signupFields}},{new:true});
+    $inc:{sessionVersion:1},$unset:{actionHash:1,actionPurpose:1,actionExpires:1,lastMailAt:1,...signupFields}},{returnDocument:"after"});
   if(!user)return res.status(400).json({message:"This link is invalid or expired. Request a new email."});
   // Old sessions are rejected by their version even if a concurrent login exists.
   await Session.deleteMany({user:user._id,role:"user",version:{$ne:user.sessionVersion}});

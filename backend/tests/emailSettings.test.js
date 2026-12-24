@@ -21,6 +21,8 @@ function mockSettings(t){
     assert.deepEqual(filter,{_id:"account-email"});
     assert.deepEqual(Object.keys(changes.$set),["provider"]);
     assert.equal(options.runValidators,true);
+    assert.equal(options.returnDocument,"after");
+    assert.equal(options.new,undefined);
     record={provider:changes.$set.provider};
     return record;
   });
